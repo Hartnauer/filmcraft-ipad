@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FilmCraft – Diagnose</title>
+  <style>
+    body { margin: 0; background: #1b1c1f; color: #e6e6e8; font: 16px/1.45 system-ui, sans-serif; }
+    main { max-width: 820px; margin: 0 auto; padding: 24px 18px 60px; }
+    h1 { font-size: 22px; margin: 0 0 6px; }
+    p { color: #b9b9bd; }
+    button { font: inherit; padding: 12px 16px; margin: 6px 8px 6px 0; border: 0; border-radius: 10px; background: #3b6fe0; color: #fff; }
+    button.sec { background: #44464d; }
+    pre { background: #111214; padding: 14px; border-radius: 10px; white-space: pre-wrap; font-size: 13px; line-height: 1.5; min-height: 120px; }
+    .warn { color: #ffb86b; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: none; }
+    canvas.on { display: block; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>FilmCraft – Diagnose</h1>
+  <p>Diese Seite startet FilmCraft Schritt für Schritt und speichert nach jedem Schritt, wie weit sie gekommen ist.
+     Stürzt Safari ab, öffne diese Seite einfach wieder: Das Protokoll unten zeigt dann den letzten erreichten Schritt.
+     Mach davon bitte einen Screenshot.</p>
+  <button id="b1" type="button">Test 1: nur laden + übersetzen</button>
+  <button id="b2" type="button">Test 2: komplett starten (leeres Projekt)</button>
+  <button id="b3" type="button" class="sec">Protokoll löschen</button>
+  <pre id="log"></pre>
+</main>
+<canvas id="filmcraft_canvas"></canvas>
+<script type="module">
+  const KEY = "filmcraft-diagnose";
+  const out = document.getElementById("log");
+  const lines = JSON.parse(localStorage.getItem(KEY) || "[]");
+  const show = () => { out.textContent = lines.join("\n") || "(noch kein Protokoll)"; };
+  const log = (msg) => {
+    const t = new Date().toLocaleTimeString("de-DE");
+    lines.push(t + "  " + msg);
+    localStorage.setItem(KEY, JSON.stringify(lines.slice(-200)));
+    show();
+  };
+  // A run that never reached its end was killed by iPadOS.
+  if (lines.length && !/ENDE|FEHLER/.test(lines[lines.length - 1]) && !/^---/.test(lines[lines.length - 1])) {
+    lines.push("!!! Hier ist Safari abgestürzt (der nächste Schritt wurde nicht mehr erreicht)");
+    localStorage.setItem(KEY, JSON.stringify(lines));
+  }
+  show();
+
+  const html = await (await fetch("./", { cache: "no-cache" })).text().catch(() => "");
+  const m = html.match(/const build = "([0-9a-f]+)"/);
+  const v = m ? "?v=" + m[1] : "";
+
+  async function env() {
+    log("--- Neuer Test ---");
+    log("Browser: " + navigator.userAgent);
+    log("Touch-Punkte: " + navigator.maxTouchPoints + ", Bildschirm: " + screen.width + "×" + screen.height + " @" + devicePixelRatio + "x");
+    log("WebGPU: " + ("gpu" in navigator) + ", WebGL2: " + !!document.createElement("canvas").getContext("webgl2") +
+        ", WebCodecs: " + ("VideoDecoder" in window) + ", sicherer Kontext: " + isSecureContext);
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    log("Service Worker aktiv: " + !!(reg && reg.active));
+  }
+
+  async function loadAndCompile() {
+    log("1. lade filmcraft_web_bg.wasm …");
+    const t0 = performance.now();
+    const res = await fetch("filmcraft_web_bg.wasm" + v);
+    const buf = await res.arrayBuffer();
+    log("1. geladen: " + (buf.byteLength / 1e6).toFixed(1) + " MB in " + ((performance.now() - t0) / 1000).toFixed(1) + " s");
+    log("2. übersetze WebAssembly (WebAssembly.compile) …");
+    const t1 = performance.now();
+    const module = await WebAssembly.compile(buf);
+    log("2. übersetzt in " + ((performance.now() - t1) / 1000).toFixed(1) + " s");
+    return module;
+  }
+
+  document.getElementById("b1").onclick = async () => {
+    try {
+      await env();
+      await loadAndCompile();
+      log("ENDE Test 1: Laden und Übersetzen klappen.");
+    } catch (e) { log("FEHLER: " + (e && e.stack || e)); }
+  };
+
+  document.getElementById("b2").onclick = async () => {
+    try {
+      await env();
+      const module = await loadAndCompile();
+      log("3. lade Verbindungscode (filmcraft_web.js) …");
+      const glue = await import("./filmcraft_web.js" + v);
+      log("4. instanziiere (Speicher anlegen) …");
+      await glue.default({ module_or_path: module });
+      log("4. instanziiert");
+      if (!location.search.includes("empty")) {
+        // start() reads its flags from the address: no demo project, no recovery
+        history.replaceState(null, "", location.pathname + "?empty&norecover&fresh");
+      }
+      log("5. starte FilmCraft (Grafik, Oberfläche) …");
+      document.getElementById("filmcraft_canvas").classList.add("on");
+      await glue.start("filmcraft_canvas");
+      log("5. gestartet");
+      await new Promise((r) => setTimeout(r, 8000));
+      log("6. läuft seit 8 s: " + JSON.stringify(await Promise.resolve(window.filmcraft && window.filmcraft.info()).catch(() => ({}))).slice(0, 300));
+      log("ENDE Test 2: FilmCraft läuft. Zurück zur Diagnose: Seite neu laden.");
+    } catch (e) { log("FEHLER: " + (e && e.stack || e)); }
+  };
+
+  document.getElementById("b3").onclick = () => { lines.length = 0; localStorage.removeItem(KEY); show(); };
+</script>
+</body>
+</html>
