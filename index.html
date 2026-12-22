@@ -28,6 +28,12 @@
     #savebar .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40ch; }
     #savebar button { font: inherit; padding: 9px 14px; border: 0; border-radius: 8px; background: #3b6fe0; color: #fff; }
     #savebar button.sec { background: #44464d; }
+    #photos {
+      position: absolute; right: 10px; bottom: max(2px, env(safe-area-inset-bottom)); z-index: 15; display: none;
+      font: 600 13px/1 system-ui, sans-serif; padding: 4px 12px; height: 20px; border: 0; border-radius: 10px;
+      background: #3b6fe0; color: #fff;
+    }
+    #photos.on { display: block; }
     #loading {
       position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px;
       align-items: center; justify-content: center; color: #c9c9cc;
@@ -48,6 +54,8 @@
 </head>
 <body>
   <canvas id="filmcraft_canvas"></canvas>
+  <button id="photos" type="button" aria-label="Bilder und Videos aus der Fotos-App importieren">＋ Fotos</button>
+  <input id="photos-input" type="file" accept="image/jpeg,image/png,image/gif,video/*" multiple hidden>
   <div id="savebar" role="dialog" aria-label="Datei sichern">
     <span class="name" id="savebar-name"></span>
     <button id="savebar-share" type="button">In Dateien sichern…</button>
@@ -143,6 +151,29 @@
         next();
       };
       document.getElementById("savebar-close").onclick = next;
+      // "＋ Fotos": FilmCraft's own Import picker filters by file extension, and iPadOS then offers
+      // only the Files app. Asking for image and video types brings up the photo library too.
+      const photos = document.getElementById("photos");
+      const photosInput = document.getElementById("photos-input");
+      const photosLabel = (t, ms) => { photos.textContent = t; if (ms) setTimeout(() => { photos.textContent = "＋ Fotos"; }, ms); };
+      const waitReady = setInterval(() => { if (window.filmcraftLoad.readyMs && window.filmcraft) { clearInterval(waitReady); photos.classList.add("on"); } }, 500);
+      photos.onclick = () => photosInput.click();
+      photosInput.onchange = async () => {
+        const files = Array.from(photosInput.files || []);
+        photosInput.value = "";
+        if (!files.length) return;
+        photosLabel("Importiere " + files.length + " …");
+        try {
+          const r = await window.filmcraft.importFiles(files);
+          const errors = (r && r.errors) || [];
+          const done = files.length - errors.length;
+          photosLabel(errors.length ? "⚠ " + done + " von " + files.length : "✓ " + done + " importiert", 3000);
+          if (errors.length) alert("Nicht importiert:\n" + errors.join("\n"));
+        } catch (e) {
+          photosLabel("⚠ Fehler", 3000);
+          alert("Import fehlgeschlagen: " + e);
+        }
+      };
     })();
     // Offline use: cache the app after the first visit (needs https:// or localhost).
     if ("serviceWorker" in navigator && window.isSecureContext && !new URLSearchParams(location.search).has("host")) {
@@ -150,9 +181,9 @@
     }
   </script>
   <script type="module">
-    // `9242b3217fce6487` is replaced by `cargo xtask web` with a hash of the build: the glue and the
+    // `7f39791a4f1b842c` is replaced by `cargo xtask web` with a hash of the build: the glue and the
     // wasm are cached as immutable, so their URLs must change with every build.
-    const build = "9242b3217fce6487";
+    const build = "7f39791a4f1b842c";
     const v = build.startsWith("__") ? "" : "?v=" + build;
     const t0 = performance.now();
     const params = new URLSearchParams(location.search);

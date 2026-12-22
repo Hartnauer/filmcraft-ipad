@@ -25,6 +25,7 @@
      Mach davon bitte einen Screenshot.</p>
   <button id="b1" type="button">Test 1: nur laden + übersetzen</button>
   <button id="b2" type="button">Test 2: komplett starten (leeres Projekt)</button>
+  <button id="b4" type="button">Test 3: Demo-Grafiken abspielen</button>
   <button id="b3" type="button" class="sec">Protokoll löschen</button>
   <pre id="log"></pre>
 </main>
@@ -102,6 +103,45 @@
       await new Promise((r) => setTimeout(r, 8000));
       log("6. läuft seit 8 s: " + JSON.stringify(await Promise.resolve(window.filmcraft && window.filmcraft.info()).catch(() => ({}))).slice(0, 300));
       log("ENDE Test 2: FilmCraft läuft. Zurück zur Diagnose: Seite neu laden.");
+    } catch (e) { log("FEHLER: " + (e && e.stack || e)); }
+  };
+
+  async function startApp() {
+    const module = await loadAndCompile();
+    log("3. lade Verbindungscode (filmcraft_web.js) …");
+    const glue = await import("./filmcraft_web.js" + v);
+    log("4. instanziiere (Speicher anlegen) …");
+    const wasm = await glue.default({ module_or_path: module });
+    log("4. instanziiert");
+    if (!location.search.includes("empty")) history.replaceState(null, "", location.pathname + "?empty&norecover&fresh");
+    log("5. starte FilmCraft (Grafik, Oberfläche) …");
+    document.getElementById("filmcraft_canvas").classList.add("on");
+    await glue.start("filmcraft_canvas");
+    log("5. gestartet");
+    return () => Math.round(wasm.memory.buffer.byteLength / 1048576);
+  }
+
+  document.getElementById("b4").onclick = async () => {
+    try {
+      await env();
+      const mem = await startApp();
+      log("Speicher (WebAssembly): " + mem() + " MB");
+      log("6. importiere Demo-Grafiken …");
+      const r = await window.filmcraft.execute("file.importDemoFootage", {});
+      log("6. importiert, Speicher " + mem() + " MB");
+      const ids = (r && (r.items || r.ids)) || r;
+      log("7. lege sie auf eine Timeline …");
+      await window.filmcraft.execute("file.newSequence", { fromItems: Array.isArray(ids) ? ids : [ids] });
+      await new Promise((res) => setTimeout(res, 2000));
+      log("7. auf der Timeline, Speicher " + mem() + " MB");
+      log("8. spiele 60 s ab und messe jede Sekunde …");
+      await window.filmcraft.request("ui.playback", { action: "play" }).catch(() => {});
+      for (let i = 1; i <= 60; i++) {
+        await new Promise((res) => setTimeout(res, 1000));
+        log("8. " + i + " s: Speicher " + mem() + " MB");
+      }
+      await window.filmcraft.request("ui.playback", { action: "stop" }).catch(() => {});
+      log("ENDE Test 3: 60 s ohne Absturz. Zurück zur Diagnose: Seite neu laden.");
     } catch (e) { log("FEHLER: " + (e && e.stack || e)); }
   };
 

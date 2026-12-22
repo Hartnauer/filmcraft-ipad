@@ -109,7 +109,7 @@ index 2d2956d..776aeac 100644
 +    linked
 +}
 diff --git a/apps/filmcraft-web/src/lib.rs b/apps/filmcraft-web/src/lib.rs
-index fa37a9f..f5509eb 100644
+index fa37a9f..2c6eaad 100644
 --- a/apps/filmcraft-web/src/lib.rs
 +++ b/apps/filmcraft-web/src/lib.rs
 @@ -26,6 +26,7 @@ pub mod fs;
@@ -120,7 +120,7 @@ index fa37a9f..f5509eb 100644
  pub mod names;
  pub mod opfs;
  pub mod recovery;
-@@ -223,6 +224,11 @@ pub async fn start(canvas_id: String, asset_base: Option<String>) -> Result<(),
+@@ -223,6 +224,17 @@ pub async fn start(canvas_id: String, asset_base: Option<String>) -> Result<(),
      set_info("threads", json!(false));
      set_info("frameWorkers", json!("cooperative"));
      set_info("opfs", json!(opfs::available()));
@@ -128,16 +128,22 @@ index fa37a9f..f5509eb 100644
 +    if let Some(budget) = lowmem::frame_budget() {
 +        filmcraft_codecs::set_frame_budget(budget);
 +    }
++    if let Some(cap) = lowmem::frame_server_cap() {
++        filmcraft_ui_egui::frames::set_cache_cap(cap);
++    }
++    if let Some(cap) = lowmem::source_cache_cap() {
++        filmcraft_media::cache::set_max_budget(cap);
++    }
 +    set_info("lowMemory", json!(lowmem::on()));
  
      // Media kept in OPFS by earlier sessions come back under their paths (recovery).
      let restored = if !in_host_mode && opfs::available() && !query_flag("fresh") { recovery::restore_media().await } else { 0 };
 diff --git a/apps/filmcraft-web/src/lowmem.rs b/apps/filmcraft-web/src/lowmem.rs
 new file mode 100644
-index 0000000..a15b789
+index 0000000..505ef4c
 --- /dev/null
 +++ b/apps/filmcraft-web/src/lowmem.rs
-@@ -0,0 +1,51 @@
+@@ -0,0 +1,61 @@
 +//! Low-memory mode for tablets (iPad Safari / home-screen app).
 +//!
 +//! iPadOS ends a Safari tab or home-screen app well before the device's RAM is used up (an iPad
@@ -189,6 +195,16 @@ index 0000000..a15b789
 +pub fn frame_budget() -> Option<usize> {
 +    on().then_some(256 << 20)
 +}
++
++/// Rendered-frame cache of the monitors and thumbnails (the desktop default is 768 MiB).
++pub fn frame_server_cap() -> Option<usize> {
++    on().then_some(128 << 20)
++}
++
++/// Frames kept per generator, nested sequence, still or animation (desktop: 256 MiB to 1 GiB each).
++pub fn source_cache_cap() -> Option<usize> {
++    on().then_some(32 << 20)
++}
 diff --git a/apps/filmcraft-web/src/webcodecs.rs b/apps/filmcraft-web/src/webcodecs.rs
 index 3f91f50..0bda324 100644
 --- a/apps/filmcraft-web/src/webcodecs.rs
@@ -212,10 +228,10 @@ index 3f91f50..0bda324 100644
              c.frames.remove(&far);
          }
 diff --git a/apps/filmcraft-web/web/index.html b/apps/filmcraft-web/web/index.html
-index 088de3d..1399d68 100644
+index 088de3d..cc1969d 100644
 --- a/apps/filmcraft-web/web/index.html
 +++ b/apps/filmcraft-web/web/index.html
-@@ -2,13 +2,32 @@
+@@ -2,13 +2,38 @@
  <html lang="en">
  <head>
    <meta charset="utf-8">
@@ -248,13 +264,21 @@ index 088de3d..1399d68 100644
 +    #savebar .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40ch; }
 +    #savebar button { font: inherit; padding: 9px 14px; border: 0; border-radius: 8px; background: #3b6fe0; color: #fff; }
 +    #savebar button.sec { background: #44464d; }
++    #photos {
++      position: absolute; right: 10px; bottom: max(2px, env(safe-area-inset-bottom)); z-index: 15; display: none;
++      font: 600 13px/1 system-ui, sans-serif; padding: 4px 12px; height: 20px; border: 0; border-radius: 10px;
++      background: #3b6fe0; color: #fff;
++    }
++    #photos.on { display: block; }
      #loading {
        position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px;
        align-items: center; justify-content: center; color: #c9c9cc;
-@@ -29,6 +48,12 @@
+@@ -29,6 +54,14 @@
  </head>
  <body>
    <canvas id="filmcraft_canvas"></canvas>
++  <button id="photos" type="button" aria-label="Bilder und Videos aus der Fotos-App importieren">＋ Fotos</button>
++  <input id="photos-input" type="file" accept="image/jpeg,image/png,image/gif,video/*" multiple hidden>
 +  <div id="savebar" role="dialog" aria-label="Datei sichern">
 +    <span class="name" id="savebar-name"></span>
 +    <button id="savebar-share" type="button">In Dateien sichern…</button>
@@ -264,7 +288,7 @@ index 088de3d..1399d68 100644
    <div id="loading"><img src="favicon.png" alt=""><div id="status">Loading FilmCraft…</div></div>
    <div id="fatal" role="alertdialog" aria-labelledby="fatal-title">
      <div class="box">
-@@ -64,6 +89,66 @@
+@@ -64,6 +97,89 @@
      addEventListener("error", (ev) => { if (window.filmcraftLoad.readyMs && isFatal(ev.error || ev.message)) window.filmcraftFatal(ev.error || ev.message); });
      addEventListener("unhandledrejection", (ev) => { if (window.filmcraftLoad.readyMs && isFatal(ev.reason)) window.filmcraftFatal(ev.reason); });
    </script>
@@ -322,6 +346,29 @@ index 088de3d..1399d68 100644
 +        next();
 +      };
 +      document.getElementById("savebar-close").onclick = next;
++      // "＋ Fotos": FilmCraft's own Import picker filters by file extension, and iPadOS then offers
++      // only the Files app. Asking for image and video types brings up the photo library too.
++      const photos = document.getElementById("photos");
++      const photosInput = document.getElementById("photos-input");
++      const photosLabel = (t, ms) => { photos.textContent = t; if (ms) setTimeout(() => { photos.textContent = "＋ Fotos"; }, ms); };
++      const waitReady = setInterval(() => { if (window.filmcraftLoad.readyMs && window.filmcraft) { clearInterval(waitReady); photos.classList.add("on"); } }, 500);
++      photos.onclick = () => photosInput.click();
++      photosInput.onchange = async () => {
++        const files = Array.from(photosInput.files || []);
++        photosInput.value = "";
++        if (!files.length) return;
++        photosLabel("Importiere " + files.length + " …");
++        try {
++          const r = await window.filmcraft.importFiles(files);
++          const errors = (r && r.errors) || [];
++          const done = files.length - errors.length;
++          photosLabel(errors.length ? "⚠ " + done + " von " + files.length : "✓ " + done + " importiert", 3000);
++          if (errors.length) alert("Nicht importiert:\n" + errors.join("\n"));
++        } catch (e) {
++          photosLabel("⚠ Fehler", 3000);
++          alert("Import fehlgeschlagen: " + e);
++        }
++      };
 +    })();
 +    // Offline use: cache the app after the first visit (needs https:// or localhost).
 +    if ("serviceWorker" in navigator && window.isSecureContext && !new URLSearchParams(location.search).has("host")) {
@@ -331,7 +378,7 @@ index 088de3d..1399d68 100644
    <script type="module">
      // `__FC_BUILD__` is replaced by `cargo xtask web` with a hash of the build: the glue and the
      // wasm are cached as immutable, so their URLs must change with every build.
-@@ -71,6 +156,12 @@
+@@ -71,6 +187,12 @@
      const v = build.startsWith("__") ? "" : "?v=" + build;
      const t0 = performance.now();
      const params = new URLSearchParams(location.search);
@@ -461,3 +508,103 @@ index 0000000..764e285
 +    return r;
 +  })());
 +});
+diff --git a/crates/media/src/cache.rs b/crates/media/src/cache.rs
+index 1485784..315559d 100644
+--- a/crates/media/src/cache.rs
++++ b/crates/media/src/cache.rs
+@@ -2,10 +2,21 @@
+ 
+ use std::collections::HashMap;
+ use std::hash::Hash;
++use std::sync::atomic::{AtomicUsize, Ordering};
+ use std::sync::{Arc, Mutex};
+ 
+ use filmcraft_frame::VideoFrame;
+ 
++/// Upper bound for every cache's budget (generators, nested sequences, stills, animations). The
++/// web build lowers it on tablets: each source has its own cache, so desktop budgets add up to
++/// more memory than iPadOS gives a page.
++static MAX_BUDGET: AtomicUsize = AtomicUsize::new(usize::MAX);
++
++/// Cap each [`FrameCache`]'s budget at `bytes`, existing caches included.
++pub fn set_max_budget(bytes: usize) {
++    MAX_BUDGET.store(bytes, Ordering::Relaxed);
++}
++
+ struct Entry {
+     frame: Arc<VideoFrame>,
+     bytes: usize,
+@@ -57,11 +68,12 @@ impl<K: Eq + Hash + Clone> FrameCache<K> {
+             g.bytes -= old.bytes;
+         }
+         g.bytes += bytes;
+-        if g.bytes > self.budget {
++        let budget = self.budget.min(MAX_BUDGET.load(Ordering::Relaxed));
++        if g.bytes > budget {
+             // Evict oldest entries until under 90% of budget.
+             let mut v: Vec<(u64, K, usize)> = g.map.iter().map(|(k, e)| (e.stamp, k.clone(), e.bytes)).collect();
+             v.sort_unstable_by_key(|x| x.0);
+-            let target = self.budget * 9 / 10;
++            let target = budget * 9 / 10;
+             for (_, k, b) in v {
+                 if g.bytes <= target {
+                     break;
+@@ -101,7 +113,7 @@ impl<K: Eq + Hash + Clone> FrameCache<K> {
+     }
+ 
+     pub fn budget(&self) -> usize {
+-        self.budget
++        self.budget.min(MAX_BUDGET.load(Ordering::Relaxed))
+     }
+ 
+     pub fn retain(&self, mut keep: impl FnMut(&K) -> bool) {
+diff --git a/crates/ui-egui/src/frames.rs b/crates/ui-egui/src/frames.rs
+index 3716595..6ae34fe 100644
+--- a/crates/ui-egui/src/frames.rs
++++ b/crates/ui-egui/src/frames.rs
+@@ -397,6 +397,15 @@ impl GpuPlan {
+ }
+ 
+ /// Finished plans, bounded by count and bytes (oldest use evicted first).
++/// Upper bound for the rendered-frame cache, whatever Settings ▸ Memory asks for. The web build
++/// lowers it on tablets, where the page is ended long before the desktop budget is reached.
++static CACHE_CAP: AtomicUsize = AtomicUsize::new(usize::MAX);
++
++/// Cap the rendered-frame cache of every frame server at `bytes` (call before the app starts).
++pub fn set_cache_cap(bytes: usize) {
++    CACHE_CAP.store(bytes, Ordering::Relaxed);
++}
++
+ #[derive(Default)]
+ struct PlanCache {
+     map: HashMap<FrameKey, (Arc<GpuPlan>, u64, usize)>,
+@@ -799,10 +808,11 @@ impl FrameServer {
+         thumbnail_wait(&self.shared)
+     }
+ 
+-    /// Settings ▸ Memory ▸ frame cache budget (bytes); evicts down to it right away.
++    /// Settings ▸ Memory ▸ frame cache budget (bytes); evicts down to it right away. Never more
++    /// than [`set_cache_cap`] allows (tablets).
+     pub fn set_cache_budget(&self, bytes: usize) {
+         let mut c = self.shared.done.lock().unwrap_or_else(PoisonError::into_inner);
+-        c.budget = bytes.max(16 << 20);
++        c.budget = bytes.min(CACHE_CAP.load(Ordering::Relaxed)).max(16 << 20);
+         if c.bytes > c.budget
+             && let Some((k, v)) = c.map.iter().next().map(|(k, (v, _))| (*k, v.clone()))
+         {
+@@ -824,7 +834,14 @@ impl FrameServer {
+         let shared = Arc::new(Shared {
+             queue: Mutex::new(VecDeque::new()),
+             cv: Condvar::new(),
+-            done: Mutex::new(Cache { map: HashMap::new(), bytes: 0, budget: 768 << 20, clock: 0, on_screen: VecDeque::new(), playing: VecDeque::new() }),
++            done: Mutex::new(Cache {
++                map: HashMap::new(),
++                bytes: 0,
++                budget: (768 << 20).min(CACHE_CAP.load(Ordering::Relaxed)),
++                clock: 0,
++                on_screen: VecDeque::new(),
++                playing: VecDeque::new(),
++            }),
+             plans: Mutex::new(PlanCache::default()),
+             in_flight: Mutex::new(Vec::new()),
+             profiling: AtomicBool::new(false),

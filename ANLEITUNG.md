@@ -52,6 +52,15 @@ Videos.
 
 ## Benutzung
 
+**Bilder und Videos aus der Fotos-App:** Tippe unten rechts auf **„＋ Fotos“**. iPadOS zeigt die
+Fotomediathek (und auf Wunsch die Kamera), und du kannst mehrere Bilder und Videos auf einmal
+wählen. Sie landen im geöffneten Ordner des Project-Panels. Bietet der Fotos-Dialog oben
+„Optionen“ an, wähle dort „Aktuell“: Dann bekommt FilmCraft das Original statt einer
+komprimierten Kopie.
+
+FilmCraft startet auf dem iPad mit einem leeren Projekt. Das Demo-Projekt kannst du über
+„Open Demo Project“ trotzdem öffnen.
+
 **Windows-Projekt öffnen:**
 1. Die `.fcproj`-Datei und die Videos aufs iPad bringen, z. B. über iCloud Drive, OneDrive, einen
    USB-Stick am iPad oder AirDrop.
