@@ -184,15 +184,57 @@
         setTimeout(() => location.reload(), 2500);
       });
     })();
+    // Safari before 26 writes OPFS files only from a worker (no createWritable on the page): the
+    // app hands its recovery snapshot and the imported media to this one, which copies each Blob
+    // in 8 MB pieces through a sync access handle, one file after the other.
+    if (navigator.storage && navigator.storage.getDirectory && !("createWritable" in (self.FileSystemFileHandle?.prototype || {}))) {
+      const src = `
+        const write = async ({ path, blob }) => {
+          let h;
+          try {
+            let dir = await navigator.storage.getDirectory();
+            const parts = path.split("/").filter(Boolean);
+            const name = parts.pop();
+            for (const p of parts) dir = await dir.getDirectoryHandle(p, { create: true });
+            h = await (await dir.getFileHandle(name, { create: true })).createSyncAccessHandle();
+            h.truncate(0);
+            const step = 8 << 20;
+            for (let at = 0; at < blob.size; at += step) h.write(new Uint8Array(await blob.slice(at, at + step).arrayBuffer()), { at });
+            h.flush();
+            h.close();
+            return { ok: true };
+          } catch (e) {
+            try { if (h) h.close(); } catch (_) {}
+            return { ok: false, error: String((e && e.message) || e) };
+          }
+        };
+        let chain = Promise.resolve();
+        self.onmessage = (e) => { chain = chain.then(() => write(e.data)).then((r) => self.postMessage({ id: e.data.id, ...r })); };`;
+      const worker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
+      const waiting = new Map();
+      let nextId = 0;
+      worker.onmessage = (e) => {
+        const w = waiting.get(e.data.id);
+        waiting.delete(e.data.id);
+        if (w) e.data.ok ? w.resolve() : w.reject(new Error(e.data.error));
+      };
+      window.filmcraftOpfsWrite = (path, blob) => new Promise((resolve, reject) => {
+        const id = nextId++;
+        waiting.set(id, { resolve, reject });
+        worker.postMessage({ id, path, blob });
+      });
+    }
+    // Ask the browser to keep the stored project and media (Safari may otherwise clear them).
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     // Offline use: cache the app after the first visit (needs https:// or localhost).
     if ("serviceWorker" in navigator && window.isSecureContext && !new URLSearchParams(location.search).has("host")) {
       addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch((e) => console.warn("service worker:", e)));
     }
   </script>
   <script type="module">
-    // `d1762f61e65b6df5` is replaced by `cargo xtask web` with a hash of the build: the glue and the
+    // `32aebba14688ad18` is replaced by `cargo xtask web` with a hash of the build: the glue and the
     // wasm are cached as immutable, so their URLs must change with every build.
-    const build = "d1762f61e65b6df5";
+    const build = "32aebba14688ad18";
     const v = build.startsWith("__") ? "" : "?v=" + build;
     const t0 = performance.now();
     const params = new URLSearchParams(location.search);

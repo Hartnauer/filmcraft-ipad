@@ -196,7 +196,7 @@ index fa37a9f..c0177c1 100644
          .await;
 diff --git a/apps/filmcraft-web/src/lowmem.rs b/apps/filmcraft-web/src/lowmem.rs
 new file mode 100644
-index 0000000..edea637
+index 0000000..afde9a5
 --- /dev/null
 +++ b/apps/filmcraft-web/src/lowmem.rs
 @@ -0,0 +1,87 @@
@@ -269,12 +269,12 @@ index 0000000..edea637
 +
 +/// Browser video decoders kept open at once (each holds picture buffers in graphics memory).
 +pub fn webcodecs_sessions() -> Option<usize> {
-+    on().then_some(3)
++    on().then_some(2)
 +}
 +
 +/// Longest side kept of a decoded video picture (larger ones are reduced on tablets).
 +pub fn max_picture_side() -> Option<u32> {
-+    on().then_some(1920)
++    on().then_some(1280)
 +}
 +
 +/// Samples in flight per decoder (each comes out as a full-size picture to copy).
@@ -287,6 +287,53 @@ index 0000000..edea637
 +    use filmcraft_ui_egui::state::PlaybackRes;
 +    on().then_some((PlaybackRes::Half, PlaybackRes::Quarter))
 +}
+diff --git a/apps/filmcraft-web/src/opfs.rs b/apps/filmcraft-web/src/opfs.rs
+index 616bfbb..b6ab7bc 100644
+--- a/apps/filmcraft-web/src/opfs.rs
++++ b/apps/filmcraft-web/src/opfs.rs
+@@ -57,12 +57,32 @@ async fn file_handle(rel: &str, create: bool) -> Result<FileSystemFileHandle, Js
+ 
+ async fn write_now(rel: &str, data: &[u8]) -> Result<(), JsValue> {
+     let fh = file_handle(rel, true).await?;
++    if !has_writable(&fh) {
++        let parts = js_sys::Array::of1(&js_sys::Uint8Array::from(data));
++        return write_in_worker(rel, &web_sys::Blob::new_with_u8_array_sequence(&parts)?).await;
++    }
+     let w: web_sys::FileSystemWritableFileStream = JsFuture::from(fh.create_writable()).await?.dyn_into()?;
+     JsFuture::from(w.write_with_u8_array(data)?).await?;
+     JsFuture::from(w.close()).await?;
+     Ok(())
+ }
+ 
++/// Whether the browser writes OPFS files from the page (`createWritable`; Safari only from 26).
++fn has_writable(fh: &FileSystemFileHandle) -> bool {
++    js_sys::Reflect::get(fh, &"createWritable".into()).is_ok_and(|f| f.is_function())
++}
++
++/// Older Safari writes OPFS files only from a worker, with a sync access handle: the page's
++/// `filmcraftOpfsWrite(path, blob)` copies the Blob there in pieces.
++async fn write_in_worker(rel: &str, blob: &web_sys::Blob) -> Result<(), JsValue> {
++    let w = web_sys::window().ok_or("no window")?;
++    let f = js_sys::Reflect::get(&w, &"filmcraftOpfsWrite".into())?
++        .dyn_into::<js_sys::Function>()
++        .map_err(|_| JsValue::from_str("this browser cannot write OPFS files"))?;
++    let p = f.call2(&JsValue::NULL, &JsValue::from_str(rel), blob)?.dyn_into::<js_sys::Promise>()?;
++    JsFuture::from(p).await.map(|_| ())
++}
++
+ /// Queue a write of `data` to `rel` (relative to the OPFS root).
+ pub fn write(rel: String, data: Vec<u8>) {
+     write_then(rel, data, None);
+@@ -136,6 +156,9 @@ pub async fn remove(rel: &str) {
+ /// Copy a Blob into OPFS (streamed by the browser, never through wasm memory).
+ pub async fn store_blob(rel: &str, blob: &web_sys::Blob) -> Result<(), JsValue> {
+     let fh = file_handle(rel, true).await?;
++    if !has_writable(&fh) {
++        return write_in_worker(rel, blob).await;
++    }
+     let w: web_sys::FileSystemWritableFileStream = JsFuture::from(fh.create_writable()).await?.dyn_into()?;
+     JsFuture::from(w.write_with_blob(blob)?).await?;
+     JsFuture::from(w.close()).await?;
 diff --git a/apps/filmcraft-web/src/webcodecs.rs b/apps/filmcraft-web/src/webcodecs.rs
 index 3f91f50..c272774 100644
 --- a/apps/filmcraft-web/src/webcodecs.rs
@@ -458,7 +505,7 @@ index 3f91f50..c272774 100644
  }
  
 diff --git a/apps/filmcraft-web/web/index.html b/apps/filmcraft-web/web/index.html
-index 088de3d..2b49ad0 100644
+index 088de3d..30abcf7 100644
 --- a/apps/filmcraft-web/web/index.html
 +++ b/apps/filmcraft-web/web/index.html
 @@ -2,13 +2,38 @@
@@ -518,7 +565,7 @@ index 088de3d..2b49ad0 100644
    <div id="loading"><img src="favicon.png" alt=""><div id="status">Loading FilmCraft…</div></div>
    <div id="fatal" role="alertdialog" aria-labelledby="fatal-title">
      <div class="box">
-@@ -64,6 +97,98 @@
+@@ -64,6 +97,140 @@
      addEventListener("error", (ev) => { if (window.filmcraftLoad.readyMs && isFatal(ev.error || ev.message)) window.filmcraftFatal(ev.error || ev.message); });
      addEventListener("unhandledrejection", (ev) => { if (window.filmcraftLoad.readyMs && isFatal(ev.reason)) window.filmcraftFatal(ev.reason); });
    </script>
@@ -609,6 +656,48 @@ index 088de3d..2b49ad0 100644
 +        setTimeout(() => location.reload(), 2500);
 +      });
 +    })();
++    // Safari before 26 writes OPFS files only from a worker (no createWritable on the page): the
++    // app hands its recovery snapshot and the imported media to this one, which copies each Blob
++    // in 8 MB pieces through a sync access handle, one file after the other.
++    if (navigator.storage && navigator.storage.getDirectory && !("createWritable" in (self.FileSystemFileHandle?.prototype || {}))) {
++      const src = `
++        const write = async ({ path, blob }) => {
++          let h;
++          try {
++            let dir = await navigator.storage.getDirectory();
++            const parts = path.split("/").filter(Boolean);
++            const name = parts.pop();
++            for (const p of parts) dir = await dir.getDirectoryHandle(p, { create: true });
++            h = await (await dir.getFileHandle(name, { create: true })).createSyncAccessHandle();
++            h.truncate(0);
++            const step = 8 << 20;
++            for (let at = 0; at < blob.size; at += step) h.write(new Uint8Array(await blob.slice(at, at + step).arrayBuffer()), { at });
++            h.flush();
++            h.close();
++            return { ok: true };
++          } catch (e) {
++            try { if (h) h.close(); } catch (_) {}
++            return { ok: false, error: String((e && e.message) || e) };
++          }
++        };
++        let chain = Promise.resolve();
++        self.onmessage = (e) => { chain = chain.then(() => write(e.data)).then((r) => self.postMessage({ id: e.data.id, ...r })); };`;
++      const worker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
++      const waiting = new Map();
++      let nextId = 0;
++      worker.onmessage = (e) => {
++        const w = waiting.get(e.data.id);
++        waiting.delete(e.data.id);
++        if (w) e.data.ok ? w.resolve() : w.reject(new Error(e.data.error));
++      };
++      window.filmcraftOpfsWrite = (path, blob) => new Promise((resolve, reject) => {
++        const id = nextId++;
++        waiting.set(id, { resolve, reject });
++        worker.postMessage({ id, path, blob });
++      });
++    }
++    // Ask the browser to keep the stored project and media (Safari may otherwise clear them).
++    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 +    // Offline use: cache the app after the first visit (needs https:// or localhost).
 +    if ("serviceWorker" in navigator && window.isSecureContext && !new URLSearchParams(location.search).has("host")) {
 +      addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch((e) => console.warn("service worker:", e)));
@@ -617,7 +706,7 @@ index 088de3d..2b49ad0 100644
    <script type="module">
      // `__FC_BUILD__` is replaced by `cargo xtask web` with a hash of the build: the glue and the
      // wasm are cached as immutable, so their URLs must change with every build.
-@@ -71,6 +196,12 @@
+@@ -71,6 +238,12 @@
      const v = build.startsWith("__") ? "" : "?v=" + build;
      const t0 = performance.now();
      const params = new URLSearchParams(location.search);
