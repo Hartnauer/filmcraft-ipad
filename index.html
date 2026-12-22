@@ -156,6 +156,12 @@
     const v = build.startsWith("__") ? "" : "?v=" + build;
     const t0 = performance.now();
     const params = new URLSearchParams(location.search);
+    // Tablets start with an empty project: the generated demo footage needs more memory than
+    // iPadOS gives a page. `?demo` opens it anyway.
+    if (window.filmcraftTablet && !params.has("demo") && !params.has("empty") && !params.has("host")) {
+      params.set("empty", "");
+      history.replaceState(null, "", location.pathname + "?" + params.toString().replace(/=(&|$)/g, "$1") + location.hash);
+    }
     try {
       const { default: init, start } = await import("./filmcraft_web.js" + v);
       await init({ module_or_path: new URL("filmcraft_web_bg.wasm" + v, location.href) });
