@@ -232,9 +232,9 @@
     }
   </script>
   <script type="module">
-    // `32aebba14688ad18` is replaced by `cargo xtask web` with a hash of the build: the glue and the
+    // `ed8da88346f49cc6` is replaced by `cargo xtask web` with a hash of the build: the glue and the
     // wasm are cached as immutable, so their URLs must change with every build.
-    const build = "32aebba14688ad18";
+    const build = "ed8da88346f49cc6";
     const v = build.startsWith("__") ? "" : "?v=" + build;
     const t0 = performance.now();
     const params = new URLSearchParams(location.search);
@@ -244,12 +244,70 @@
       params.set("empty", "");
       history.replaceState(null, "", location.pathname + "?" + params.toString().replace(/=(&|$)/g, "$1") + location.hash);
     }
+    // Tablets: iPadOS ends a page that takes too much memory and reloads it, and the recovered
+    // project could end it again on every start. A run that ends without `pagehide` within two
+    // minutes of starting counts as a crash; after two in a row the next start skips the recovered
+    // project (the media stay stored) and offers it back. The last state seen is shown after a crash.
+    const RUN = "filmcraft-run";
+    let run = {};
+    try { run = JSON.parse(localStorage.getItem(RUN) || "{}"); } catch (_) {}
+    const crashedBefore = window.filmcraftTablet && run.running;
+    const crashes = crashedBefore && Date.now() - run.started < 120000 ? (run.crashes || 0) + 1 : 0;
+    const safeStart = crashes >= 2 && !params.has("norecover");
+    if (safeStart) {
+      params.set("norecover", "");
+      history.replaceState(null, "", location.pathname + "?" + params.toString().replace(/=(&|$)/g, "$1") + location.hash);
+    }
+    const saveRun = (r) => { try { localStorage.setItem(RUN, JSON.stringify(r)); } catch (_) {} };
+    const state = { running: true, started: Date.now(), crashes: safeStart ? 0 : crashes, last: run.last || "" };
+    if (window.filmcraftTablet) {
+      saveRun(state);
+      addEventListener("pagehide", () => saveRun({ ...state, running: false, crashes: 0 }));
+      setTimeout(() => { state.crashes = 0; saveRun(state); }, 120000);
+    }
+    if (crashedBefore) {
+      const bar = document.createElement("div");
+      bar.style.cssText = "position:fixed;left:8px;right:8px;bottom:56px;z-index:12;background:#2a2c33;color:#eee;font:13px -apple-system,sans-serif;padding:10px 12px;border-radius:10px;box-shadow:0 2px 12px #0008";
+      const msg = document.createElement("div");
+      msg.textContent = (safeStart
+        ? "FilmCraft wurde zweimal kurz nach dem Start von iPadOS beendet (zu wenig Speicher). Diesmal ist das gesicherte Projekt nicht geöffnet; deine Clips sind weiter gespeichert. "
+        : "FilmCraft wurde von iPadOS beendet (zu wenig Speicher). ") + "Zuletzt: " + (run.last || "–");
+      bar.appendChild(msg);
+      const row = document.createElement("div");
+      row.style.cssText = "margin-top:8px;display:flex;gap:8px";
+      if (safeStart) {
+        const again = document.createElement("button");
+        again.textContent = "Gesichertes Projekt öffnen";
+        again.onclick = () => { saveRun({ running: false, crashes: 0, last: run.last }); params.delete("norecover"); location.replace(location.pathname + "?" + params.toString().replace(/=(&|$)/g, "$1")); };
+        row.appendChild(again);
+      }
+      const close = document.createElement("button");
+      close.textContent = "Schließen";
+      close.onclick = () => bar.remove();
+      row.appendChild(close);
+      bar.appendChild(row);
+      document.body.appendChild(bar);
+    }
     try {
       const { default: init, start } = await import("./filmcraft_web.js" + v);
-      await init({ module_or_path: new URL("filmcraft_web_bg.wasm" + v, location.href) });
+      const wasm = await init({ module_or_path: new URL("filmcraft_web_bg.wasm" + v, location.href) });
       window.filmcraftLoad.wasmMs = performance.now() - t0;
       await start("filmcraft_canvas");
       window.filmcraftLoad.readyMs = performance.now() - t0;
+      if (window.filmcraftTablet) {
+        setInterval(() => {
+          try {
+            const i = window.filmcraft.info();
+            const w = i.webcodecsStats || {};
+            const t = w.transfers || {};
+            const formats = Object.entries(t.formats || {}).map(([k, n]) => k + "×" + n).join(" ");
+            state.last = new Date().toLocaleTimeString() + " · Speicher " + Math.round(wasm.memory.buffer.byteLength / 1048576) + " MB · Texturen " +
+              Math.round(((i.textures && i.textures.bytes) || 0) / 1048576) + " MB · Decoder " + ((w.sessions || []).length) + " · direkt " + (t.nativeFrames || 0) +
+              " / Zeichenfläche " + (t.canvasFrames || 0) + " · Formate " + (formats || "–");
+            saveRun(state);
+          } catch (_) {}
+        }, 2000);
+      }
     } catch (e) {
       const text = String(e && e.stack || e);
       window.filmcraftLoad.error = String(e);

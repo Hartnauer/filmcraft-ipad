@@ -335,10 +335,16 @@ index 616bfbb..b6ab7bc 100644
      JsFuture::from(w.write_with_blob(blob)?).await?;
      JsFuture::from(w.close()).await?;
 diff --git a/apps/filmcraft-web/src/webcodecs.rs b/apps/filmcraft-web/src/webcodecs.rs
-index 3f91f50..c272774 100644
+index 3f91f50..fe30595 100644
 --- a/apps/filmcraft-web/src/webcodecs.rs
 +++ b/apps/filmcraft-web/src/webcodecs.rs
-@@ -50,8 +50,6 @@ struct Transfers {
+@@ -46,12 +46,12 @@ struct Transfers {
+     native_ms: f64,
+     canvas_ms: f64,
+     reasons: BTreeMap<&'static str, u64>,
++    /// `VideoFrame.format` of the pictures the browser handed over (diagnostics).
++    formats: BTreeMap<String, u64>,
+ }
  
  /// Samples fed past the wanted one (decoders hold pictures for reordering).
  const LOOKAHEAD: usize = 8;
@@ -347,7 +353,7 @@ index 3f91f50..c272774 100644
  /// Chunks allowed in the decoder's queue before feeding pauses.
  const MAX_QUEUE: u32 = 24;
  /// A session that delivered nothing for this long may be restarted by another request.
-@@ -74,6 +72,8 @@ thread_local! {
+@@ -74,6 +74,8 @@ thread_local! {
      /// Codec families the browser decodes ("avc", "hevc", "vp9", "av1").
      static SUPPORTED: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
      static SESSIONS: RefCell<HashMap<u32, Session>> = RefCell::new(HashMap::new());
@@ -356,7 +362,16 @@ index 3f91f50..c272774 100644
      static NEXT_ID: Cell<u32> = const { Cell::new(1) };
      static CANVAS: RefCell<Option<(web_sys::OffscreenCanvas, web_sys::OffscreenCanvasRenderingContext2d)>> = const { RefCell::new(None) };
      static DECODED: Cell<u64> = const { Cell::new(0) };
-@@ -304,6 +304,8 @@ struct Session {
+@@ -207,7 +209,7 @@ pub fn stats() -> serde_json::Value {
+     });
+     let transfers = TRANSFERS.with(|s| {
+         let s = s.borrow();
+-        json!({"nativeFrames":s.native,"canvasFrames":s.canvas,"closedFrames":s.closed,"staleFrames":s.stale,"nativeBytes":s.bytes,"nativeMs":s.native_ms,"canvasMs":s.canvas_ms,"canvasReasons":s.reasons})
++        json!({"nativeFrames":s.native,"canvasFrames":s.canvas,"closedFrames":s.closed,"staleFrames":s.stale,"nativeBytes":s.bytes,"nativeMs":s.native_ms,"canvasMs":s.canvas_ms,"canvasReasons":s.reasons,"formats":s.formats})
+     });
+     json!({"sources": SOURCES.with(Cell::get), "framesDecoded": DECODED.with(Cell::get), "fallbacks": FALLBACKS.with(Cell::get), "sessions": sessions,"transfers":transfers})
+ }
+@@ -304,6 +306,8 @@ struct Session {
      errored: Rc<Cell<bool>>,
      /// The frame (pts) this session was started for, and when it last delivered anything.
      target: i64,
@@ -365,7 +380,21 @@ index 3f91f50..c272774 100644
      last_output: Rc<Cell<f64>>,
      /// Highest presentation time output since the session (re)started.
      out_max: Rc<Cell<i64>>,
-@@ -346,6 +348,16 @@ fn to_rgba(frame: &JsValue) -> Option<VideoFrame> {
+@@ -316,8 +320,11 @@ struct Session {
+ 
+ /// Draw a WebCodecs `VideoFrame` and read it back as RGBA.
+ fn to_rgba(frame: &JsValue) -> Option<VideoFrame> {
+-    let w = get(frame, "displayWidth").as_f64()? as u32;
+-    let h = get(frame, "displayHeight").as_f64()? as u32;
++    let (fw, fh) = (get(frame, "displayWidth").as_f64()? as u32, get(frame, "displayHeight").as_f64()? as u32);
++    // Formats read this way (10-bit HDR HEVC from iPhones, among others) are drawn at the reduced
++    // size on tablets, so the full 4K RGBA picture never has to be read back.
++    let n = crate::lowmem::max_picture_side().map_or(1, |max| fw.max(fh).div_ceil(max).max(1));
++    let (w, h) = ((fw / n).max(1), (fh / n).max(1));
+     CANVAS.with(|c| {
+         let mut c = c.borrow_mut();
+         if c.is_none() {
+@@ -346,6 +353,16 @@ fn to_rgba(frame: &JsValue) -> Option<VideoFrame> {
      })
  }
  
@@ -382,7 +411,7 @@ index 3f91f50..c272774 100644
  impl Session {
      fn new(cfg: &Config) -> Result<Session, JsValue> {
          let vd = ctor("VideoDecoder").ok_or("no VideoDecoder")?;
-@@ -357,16 +369,19 @@ impl Session {
+@@ -357,16 +374,21 @@ impl Session {
          let generation = Rc::new(Cell::new(0u64));
          let alive = Rc::new(Cell::new(true));
          let (o, lo, om) = (out.clone(), last_output.clone(), out_max.clone());
@@ -391,6 +420,8 @@ index 3f91f50..c272774 100644
 +        let asked = wanted.clone();
          let on_output = Closure::<dyn FnMut(JsValue)>::new(move |frame: JsValue| {
              let ts = get(&frame, "timestamp").as_f64().unwrap_or(0.0) as i64;
++            let format = get(&frame, "format").as_string().unwrap_or_else(|| "none".into());
++            TRANSFERS.with(|t| *t.borrow_mut().formats.entry(format).or_default() += 1);
              let expected = epoch.get();
              let (o, lo, om, copies, epoch, active, config, errors) =
                  (o.clone(), lo.clone(), om.clone(), copies.clone(), epoch.clone(), active.clone(), config.clone(), errors.clone());
@@ -403,7 +434,7 @@ index 3f91f50..c272774 100644
                      Ok((f, bytes)) => {
                          TRANSFERS.with(|s| {
                              let mut s = s.borrow_mut();
-@@ -405,7 +420,18 @@ impl Session {
+@@ -405,7 +427,18 @@ impl Session {
                      return;
                  }
                  if let Some(f) = converted {
@@ -423,7 +454,7 @@ index 3f91f50..c272774 100644
                      om.set(om.get().max(ts));
                      DECODED.with(|c| c.set(c.get().saturating_add(1)));
                  } else {
-@@ -431,6 +457,7 @@ impl Session {
+@@ -431,6 +464,7 @@ impl Session {
              flushing: Rc::new(Cell::new(false)),
              errored,
              target: i64::MIN,
@@ -431,7 +462,19 @@ index 3f91f50..c272774 100644
              last_output,
              out_max,
              out,
-@@ -499,6 +526,30 @@ impl WcSource {
+@@ -456,6 +490,11 @@ impl Session {
+         call(&self.decoder, "configure", &[&obj(&pairs)]).map(|_| ())
+     }
+ 
++    /// Nothing in flight and nothing still owed: closing it loses no work another request waits for.
++    fn idle(&self) -> bool {
++        self.copying.get() == 0 && self.queue() == 0 && !self.flushing.get() && (self.target == i64::MIN || self.out_max.get() >= self.target)
++    }
++
+     fn queue(&self) -> u32 {
+         get(&self.decoder, "decodeQueueSize").as_f64().unwrap_or(0.0) as u32
+     }
+@@ -499,6 +538,30 @@ impl WcSource {
          let n = t.samples.len();
          SESSIONS.with(|ss| {
              let mut ss = ss.borrow_mut();
@@ -446,7 +489,7 @@ index 3f91f50..c272774 100644
 +                    let oldest = SESSION_USE.with(|u| {
 +                        let u = u.borrow();
 +                        ss.iter()
-+                            .filter(|(_, s)| s.copying.get() == 0)
++                            .filter(|(_, s)| s.idle())
 +                            .map(|(id, _)| (*id, u.get(id).copied().unwrap_or(0.0)))
 +                            .min_by(|a, b| a.1.total_cmp(&b.1))
 +                            .map(|(id, _)| id)
@@ -462,7 +505,7 @@ index 3f91f50..c272774 100644
              let s = match ss.entry(self.id) {
                  std::collections::hash_map::Entry::Occupied(o) => o.into_mut(),
                  std::collections::hash_map::Entry::Vacant(v) => match Session::new(&self.config) {
-@@ -512,6 +563,7 @@ impl WcSource {
+@@ -512,6 +575,7 @@ impl WcSource {
              if s.errored.get() {
                  return Drive::Failed;
              }
@@ -470,7 +513,7 @@ index 3f91f50..c272774 100644
              if s.flushing.get() {
                  return Drive::Waiting;
              }
-@@ -547,7 +599,8 @@ impl WcSource {
+@@ -547,7 +611,8 @@ impl WcSource {
                  s.target = want;
              }
              let upto = (i + LOOKAHEAD).min(n - 1);
@@ -480,7 +523,7 @@ index 3f91f50..c272774 100644
                  let smp = &t.samples[s.next];
                  // the sample table is the file's claim: check it against the bytes that exist first
                  let size = match sample_len(smp.offset, smp.size, self.reader.len()) {
-@@ -604,7 +657,10 @@ impl WcSource {
+@@ -604,7 +669,10 @@ impl WcSource {
              let f = if self.config.rotation != 0 { f.rotated(self.config.rotation) } else { f };
              c.frames.insert(pts, Arc::new(f));
          }
@@ -492,7 +535,7 @@ index 3f91f50..c272774 100644
              let Some(far) = c.frames.keys().copied().max_by_key(|p| (p - want).abs()) else { break };
              c.frames.remove(&far);
          }
-@@ -626,6 +682,11 @@ impl Drop for WcSource {
+@@ -626,6 +694,11 @@ impl Drop for WcSource {
                  ss.remove(&self.id);
              }
          });
@@ -505,7 +548,7 @@ index 3f91f50..c272774 100644
  }
  
 diff --git a/apps/filmcraft-web/web/index.html b/apps/filmcraft-web/web/index.html
-index 088de3d..30abcf7 100644
+index 088de3d..6f85c60 100644
 --- a/apps/filmcraft-web/web/index.html
 +++ b/apps/filmcraft-web/web/index.html
 @@ -2,13 +2,38 @@
@@ -706,7 +749,7 @@ index 088de3d..30abcf7 100644
    <script type="module">
      // `__FC_BUILD__` is replaced by `cargo xtask web` with a hash of the build: the glue and the
      // wasm are cached as immutable, so their URLs must change with every build.
-@@ -71,6 +238,12 @@
+@@ -71,12 +238,76 @@
      const v = build.startsWith("__") ? "" : "?v=" + build;
      const t0 = performance.now();
      const params = new URLSearchParams(location.search);
@@ -716,9 +759,74 @@ index 088de3d..30abcf7 100644
 +      params.set("empty", "");
 +      history.replaceState(null, "", location.pathname + "?" + params.toString().replace(/=(&|$)/g, "$1") + location.hash);
 +    }
++    // Tablets: iPadOS ends a page that takes too much memory and reloads it, and the recovered
++    // project could end it again on every start. A run that ends without `pagehide` within two
++    // minutes of starting counts as a crash; after two in a row the next start skips the recovered
++    // project (the media stay stored) and offers it back. The last state seen is shown after a crash.
++    const RUN = "filmcraft-run";
++    let run = {};
++    try { run = JSON.parse(localStorage.getItem(RUN) || "{}"); } catch (_) {}
++    const crashedBefore = window.filmcraftTablet && run.running;
++    const crashes = crashedBefore && Date.now() - run.started < 120000 ? (run.crashes || 0) + 1 : 0;
++    const safeStart = crashes >= 2 && !params.has("norecover");
++    if (safeStart) {
++      params.set("norecover", "");
++      history.replaceState(null, "", location.pathname + "?" + params.toString().replace(/=(&|$)/g, "$1") + location.hash);
++    }
++    const saveRun = (r) => { try { localStorage.setItem(RUN, JSON.stringify(r)); } catch (_) {} };
++    const state = { running: true, started: Date.now(), crashes: safeStart ? 0 : crashes, last: run.last || "" };
++    if (window.filmcraftTablet) {
++      saveRun(state);
++      addEventListener("pagehide", () => saveRun({ ...state, running: false, crashes: 0 }));
++      setTimeout(() => { state.crashes = 0; saveRun(state); }, 120000);
++    }
++    if (crashedBefore) {
++      const bar = document.createElement("div");
++      bar.style.cssText = "position:fixed;left:8px;right:8px;bottom:56px;z-index:12;background:#2a2c33;color:#eee;font:13px -apple-system,sans-serif;padding:10px 12px;border-radius:10px;box-shadow:0 2px 12px #0008";
++      const msg = document.createElement("div");
++      msg.textContent = (safeStart
++        ? "FilmCraft wurde zweimal kurz nach dem Start von iPadOS beendet (zu wenig Speicher). Diesmal ist das gesicherte Projekt nicht geöffnet; deine Clips sind weiter gespeichert. "
++        : "FilmCraft wurde von iPadOS beendet (zu wenig Speicher). ") + "Zuletzt: " + (run.last || "–");
++      bar.appendChild(msg);
++      const row = document.createElement("div");
++      row.style.cssText = "margin-top:8px;display:flex;gap:8px";
++      if (safeStart) {
++        const again = document.createElement("button");
++        again.textContent = "Gesichertes Projekt öffnen";
++        again.onclick = () => { saveRun({ running: false, crashes: 0, last: run.last }); params.delete("norecover"); location.replace(location.pathname + "?" + params.toString().replace(/=(&|$)/g, "$1")); };
++        row.appendChild(again);
++      }
++      const close = document.createElement("button");
++      close.textContent = "Schließen";
++      close.onclick = () => bar.remove();
++      row.appendChild(close);
++      bar.appendChild(row);
++      document.body.appendChild(bar);
++    }
      try {
        const { default: init, start } = await import("./filmcraft_web.js" + v);
-       await init({ module_or_path: new URL("filmcraft_web_bg.wasm" + v, location.href) });
+-      await init({ module_or_path: new URL("filmcraft_web_bg.wasm" + v, location.href) });
++      const wasm = await init({ module_or_path: new URL("filmcraft_web_bg.wasm" + v, location.href) });
+       window.filmcraftLoad.wasmMs = performance.now() - t0;
+       await start("filmcraft_canvas");
+       window.filmcraftLoad.readyMs = performance.now() - t0;
++      if (window.filmcraftTablet) {
++        setInterval(() => {
++          try {
++            const i = window.filmcraft.info();
++            const w = i.webcodecsStats || {};
++            const t = w.transfers || {};
++            const formats = Object.entries(t.formats || {}).map(([k, n]) => k + "×" + n).join(" ");
++            state.last = new Date().toLocaleTimeString() + " · Speicher " + Math.round(wasm.memory.buffer.byteLength / 1048576) + " MB · Texturen " +
++              Math.round(((i.textures && i.textures.bytes) || 0) / 1048576) + " MB · Decoder " + ((w.sessions || []).length) + " · direkt " + (t.nativeFrames || 0) +
++              " / Zeichenfläche " + (t.canvasFrames || 0) + " · Formate " + (formats || "–");
++            saveRun(state);
++          } catch (_) {}
++        }, 2000);
++      }
+     } catch (e) {
+       const text = String(e && e.stack || e);
+       window.filmcraftLoad.error = String(e);
 diff --git a/apps/filmcraft-web/web/manifest.webmanifest b/apps/filmcraft-web/web/manifest.webmanifest
 new file mode 100644
 index 0000000..1292c33
