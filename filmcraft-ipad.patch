@@ -109,7 +109,7 @@ index 2d2956d..776aeac 100644
 +    linked
 +}
 diff --git a/apps/filmcraft-web/src/lib.rs b/apps/filmcraft-web/src/lib.rs
-index fa37a9f..75145f9 100644
+index fa37a9f..c0177c1 100644
 --- a/apps/filmcraft-web/src/lib.rs
 +++ b/apps/filmcraft-web/src/lib.rs
 @@ -26,6 +26,7 @@ pub mod fs;
@@ -120,7 +120,34 @@ index fa37a9f..75145f9 100644
  pub mod names;
  pub mod opfs;
  pub mod recovery;
-@@ -223,6 +224,17 @@ pub async fn start(canvas_id: String, asset_base: Option<String>) -> Result<(),
+@@ -110,6 +111,8 @@ pub struct WebApp {
+     pub saves: host::Saves,
+     /// Browser picks and window drops waiting to be imported.
+     pub intake: craft::platform::open::FileIntake,
++    /// When the texture memory was last reported.
++    pub textures_counted: Option<web_time::Instant>,
+ }
+ 
+ impl eframe::App for WebApp {
+@@ -147,6 +150,17 @@ impl eframe::App for WebApp {
+         }
+         self.autosave.tick(&self.app.session, ctx);
+         filmcraft_ui_egui::framework::close_path(ctx, &mut self.app);
++        // Graphics memory held by the interface's textures (diagnostics: tablets run out of it).
++        let now = web_time::Instant::now();
++        if self.textures_counted.is_none_or(|t| now.duration_since(t).as_millis() >= 1000) {
++            self.textures_counted = Some(now);
++            let (count, bytes) = {
++                let tm = ctx.tex_manager();
++                let tm = tm.read();
++                (tm.allocated().len(), tm.allocated().map(|(_, m)| m.bytes_used()).sum::<usize>())
++            };
++            set_info("textures", json!({"count": count, "bytes": bytes}));
++        }
+     }
+ 
+     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+@@ -223,6 +237,17 @@ pub async fn start(canvas_id: String, asset_base: Option<String>) -> Result<(),
      set_info("threads", json!(false));
      set_info("frameWorkers", json!("cooperative"));
      set_info("opfs", json!(opfs::available()));
@@ -138,10 +165,18 @@ index fa37a9f..75145f9 100644
  
      // Media kept in OPFS by earlier sessions come back under their paths (recovery).
      let restored = if !in_host_mode && opfs::available() && !query_flag("fresh") { recovery::restore_media().await } else { 0 };
-@@ -310,6 +322,11 @@ pub async fn start(canvas_id: String, asset_base: Option<String>) -> Result<(),
+@@ -310,6 +335,19 @@ pub async fn start(canvas_id: String, asset_base: Option<String>) -> Result<(),
                  if let Some(t) = toast {
                      app.status(t);
                  }
++                // Tablets render the monitors at reduced size: a 4K sequence composited at full
++                // size takes 132 MB per float picture, far more than the screen shows.
++                if let Some((paused, playing)) = lowmem::monitor_resolution() {
++                    for view in [&mut app.ui.program, &mut app.ui.source] {
++                        view.paused_res = paused;
++                        view.res = playing;
++                    }
++                }
 +                // A failed GPU allocation (tablets run out of graphics memory long before desktops)
 +                // is reported instead of ending the app: wgpu's default handler panics.
 +                if let Some(rs) = &cc.wgpu_render_state {
@@ -150,12 +185,21 @@ index fa37a9f..75145f9 100644
                  let backend = cc.wgpu_render_state.as_ref().map(|rs| rs.adapter.get_info().backend);
                  set_info("backend", json!(backend.map(|b| format!("{b:?}"))));
                  // The GPU compositor needs float render targets everywhere: WebGPU only (WebGL2
+@@ -329,7 +367,7 @@ pub async fn start(canvas_id: String, asset_base: Option<String>) -> Result<(),
+                 }
+                 set_info("audio", json!(audio.is_some()));
+                 set_info("restoredMedia", json!(restored));
+-                Ok(Box::new(WebApp { app, audio, autosave: recovery::Autosave::default(), host: host_for_app, saves, intake }))
++                Ok(Box::new(WebApp { app, audio, autosave: recovery::Autosave::default(), host: host_for_app, saves, intake, textures_counted: None }))
+             }),
+         )
+         .await;
 diff --git a/apps/filmcraft-web/src/lowmem.rs b/apps/filmcraft-web/src/lowmem.rs
 new file mode 100644
-index 0000000..addb7b2
+index 0000000..edea637
 --- /dev/null
 +++ b/apps/filmcraft-web/src/lowmem.rs
-@@ -0,0 +1,71 @@
+@@ -0,0 +1,87 @@
 +//! Low-memory mode for tablets (iPad Safari / home-screen app).
 +//!
 +//! iPadOS ends a Safari tab or home-screen app well before the device's RAM is used up (an iPad
@@ -227,8 +271,24 @@ index 0000000..addb7b2
 +pub fn webcodecs_sessions() -> Option<usize> {
 +    on().then_some(3)
 +}
++
++/// Longest side kept of a decoded video picture (larger ones are reduced on tablets).
++pub fn max_picture_side() -> Option<u32> {
++    on().then_some(1920)
++}
++
++/// Samples in flight per decoder (each comes out as a full-size picture to copy).
++pub fn webcodecs_queue() -> Option<u32> {
++    on().then_some(8)
++}
++
++/// Paused and playback resolution of the monitors on tablets (desktop: Full and 1/2).
++pub fn monitor_resolution() -> Option<(filmcraft_ui_egui::state::PlaybackRes, filmcraft_ui_egui::state::PlaybackRes)> {
++    use filmcraft_ui_egui::state::PlaybackRes;
++    on().then_some((PlaybackRes::Half, PlaybackRes::Quarter))
++}
 diff --git a/apps/filmcraft-web/src/webcodecs.rs b/apps/filmcraft-web/src/webcodecs.rs
-index 3f91f50..b7c3170 100644
+index 3f91f50..c272774 100644
 --- a/apps/filmcraft-web/src/webcodecs.rs
 +++ b/apps/filmcraft-web/src/webcodecs.rs
 @@ -50,8 +50,6 @@ struct Transfers {
@@ -249,7 +309,82 @@ index 3f91f50..b7c3170 100644
      static NEXT_ID: Cell<u32> = const { Cell::new(1) };
      static CANVAS: RefCell<Option<(web_sys::OffscreenCanvas, web_sys::OffscreenCanvasRenderingContext2d)>> = const { RefCell::new(None) };
      static DECODED: Cell<u64> = const { Cell::new(0) };
-@@ -499,6 +499,30 @@ impl WcSource {
+@@ -304,6 +304,8 @@ struct Session {
+     errored: Rc<Cell<bool>>,
+     /// The frame (pts) this session was started for, and when it last delivered anything.
+     target: i64,
++    /// The presentation time last asked of the session (shared with the output callback).
++    wanted: Rc<Cell<i64>>,
+     last_output: Rc<Cell<f64>>,
+     /// Highest presentation time output since the session (re)started.
+     out_max: Rc<Cell<i64>>,
+@@ -346,6 +348,16 @@ fn to_rgba(frame: &JsValue) -> Option<VideoFrame> {
+     })
+ }
+ 
++/// Tablets keep at most HD of each picture: the monitor shows it smaller anyway, and a 4K picture
++/// is four times the memory in every cache it passes through. The renderer scales by the picture's
++/// own size, so a reduced picture fills the clip as the full one does.
++fn reduce(f: VideoFrame) -> VideoFrame {
++    match crate::lowmem::max_picture_side() {
++        Some(max) if f.width.max(f.height) > max => f.box_decimated(f.width.max(f.height).div_ceil(max) as usize).unwrap_or(f),
++        _ => f,
++    }
++}
++
+ impl Session {
+     fn new(cfg: &Config) -> Result<Session, JsValue> {
+         let vd = ctor("VideoDecoder").ok_or("no VideoDecoder")?;
+@@ -357,16 +369,19 @@ impl Session {
+         let generation = Rc::new(Cell::new(0u64));
+         let alive = Rc::new(Cell::new(true));
+         let (o, lo, om) = (out.clone(), last_output.clone(), out_max.clone());
++        let wanted = Rc::new(Cell::new(i64::MIN));
+         let (copies, epoch, active, config, errors) = (copying.clone(), generation.clone(), alive.clone(), cfg.clone(), errored.clone());
++        let asked = wanted.clone();
+         let on_output = Closure::<dyn FnMut(JsValue)>::new(move |frame: JsValue| {
+             let ts = get(&frame, "timestamp").as_f64().unwrap_or(0.0) as i64;
+             let expected = epoch.get();
+             let (o, lo, om, copies, epoch, active, config, errors) =
+                 (o.clone(), lo.clone(), om.clone(), copies.clone(), epoch.clone(), active.clone(), config.clone(), errors.clone());
++            let want = asked.clone();
+             copies.set(copies.get().saturating_add(1));
+             wasm_bindgen_futures::spawn_local(async move {
+                 let begin = now_ms();
+-                let converted = match pixels::read(&frame, &config).await {
++                let converted = match pixels::read(&frame, &config).await.map(|(f, bytes)| (reduce(f), bytes)) {
+                     Ok((f, bytes)) => {
+                         TRANSFERS.with(|s| {
+                             let mut s = s.borrow_mut();
+@@ -405,7 +420,18 @@ impl Session {
+                     return;
+                 }
+                 if let Some(f) = converted {
+-                    o.borrow_mut().push((ts, f));
++                    let mut out = o.borrow_mut();
++                    out.push((ts, f));
++                    // A seek decodes the whole run from the key frame: on tablets, of the pictures
++                    // before the one last asked for only the latest waits (it is the one shown
++                    // there); the ones at and after it all stay.
++                    if crate::lowmem::on() {
++                        let wanted = want.get();
++                        if let Some(latest) = out.iter().map(|(t, _)| *t).filter(|t| *t <= wanted).max() {
++                            out.retain(|(t, _)| *t >= latest);
++                        }
++                    }
++                    drop(out);
+                     om.set(om.get().max(ts));
+                     DECODED.with(|c| c.set(c.get().saturating_add(1)));
+                 } else {
+@@ -431,6 +457,7 @@ impl Session {
+             flushing: Rc::new(Cell::new(false)),
+             errored,
+             target: i64::MIN,
++            wanted,
+             last_output,
+             out_max,
+             out,
+@@ -499,6 +526,30 @@ impl WcSource {
          let n = t.samples.len();
          SESSIONS.with(|ss| {
              let mut ss = ss.borrow_mut();
@@ -280,7 +415,25 @@ index 3f91f50..b7c3170 100644
              let s = match ss.entry(self.id) {
                  std::collections::hash_map::Entry::Occupied(o) => o.into_mut(),
                  std::collections::hash_map::Entry::Vacant(v) => match Session::new(&self.config) {
-@@ -604,7 +628,10 @@ impl WcSource {
+@@ -512,6 +563,7 @@ impl WcSource {
+             if s.errored.get() {
+                 return Drive::Failed;
+             }
++            s.wanted.set(want);
+             if s.flushing.get() {
+                 return Drive::Waiting;
+             }
+@@ -547,7 +599,8 @@ impl WcSource {
+                 s.target = want;
+             }
+             let upto = (i + LOOKAHEAD).min(n - 1);
+-            while s.next <= upto && s.queue().saturating_add(s.copying.get()) < MAX_QUEUE {
++            let max_queue = crate::lowmem::webcodecs_queue().unwrap_or(MAX_QUEUE);
++            while s.next <= upto && s.queue().saturating_add(s.copying.get()) < max_queue {
+                 let smp = &t.samples[s.next];
+                 // the sample table is the file's claim: check it against the bytes that exist first
+                 let size = match sample_len(smp.offset, smp.size, self.reader.len()) {
+@@ -604,7 +657,10 @@ impl WcSource {
              let f = if self.config.rotation != 0 { f.rotated(self.config.rotation) } else { f };
              c.frames.insert(pts, Arc::new(f));
          }
@@ -292,7 +445,7 @@ index 3f91f50..b7c3170 100644
              let Some(far) = c.frames.keys().copied().max_by_key(|p| (p - want).abs()) else { break };
              c.frames.remove(&far);
          }
-@@ -626,6 +653,11 @@ impl Drop for WcSource {
+@@ -626,6 +682,11 @@ impl Drop for WcSource {
                  ss.remove(&self.id);
              }
          });
@@ -305,7 +458,7 @@ index 3f91f50..b7c3170 100644
  }
  
 diff --git a/apps/filmcraft-web/web/index.html b/apps/filmcraft-web/web/index.html
-index 088de3d..cc1969d 100644
+index 088de3d..2b49ad0 100644
 --- a/apps/filmcraft-web/web/index.html
 +++ b/apps/filmcraft-web/web/index.html
 @@ -2,13 +2,38 @@
@@ -365,7 +518,7 @@ index 088de3d..cc1969d 100644
    <div id="loading"><img src="favicon.png" alt=""><div id="status">Loading FilmCraft…</div></div>
    <div id="fatal" role="alertdialog" aria-labelledby="fatal-title">
      <div class="box">
-@@ -64,6 +97,89 @@
+@@ -64,6 +97,98 @@
      addEventListener("error", (ev) => { if (window.filmcraftLoad.readyMs && isFatal(ev.error || ev.message)) window.filmcraftFatal(ev.error || ev.message); });
      addEventListener("unhandledrejection", (ev) => { if (window.filmcraftLoad.readyMs && isFatal(ev.reason)) window.filmcraftFatal(ev.reason); });
    </script>
@@ -446,6 +599,15 @@ index 088de3d..cc1969d 100644
 +          alert("Import fehlgeschlagen: " + e);
 +        }
 +      };
++      // iPadOS takes the graphics context away when graphics memory runs out: the picture goes
++      // black for good. Say so and start again (the project is kept in the browser every few seconds).
++      document.getElementById("filmcraft_canvas").addEventListener("webglcontextlost", () => {
++        const note = document.createElement("div");
++        note.style.cssText = "position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#1b1c20;color:#eee;font:16px -apple-system,sans-serif;z-index:20;text-align:center;padding:24px";
++        note.textContent = "Der Grafikspeicher des iPads ist voll. FilmCraft startet neu, deine Änderungen bleiben erhalten …";
++        document.body.appendChild(note);
++        setTimeout(() => location.reload(), 2500);
++      });
 +    })();
 +    // Offline use: cache the app after the first visit (needs https:// or localhost).
 +    if ("serviceWorker" in navigator && window.isSecureContext && !new URLSearchParams(location.search).has("host")) {
@@ -455,7 +617,7 @@ index 088de3d..cc1969d 100644
    <script type="module">
      // `__FC_BUILD__` is replaced by `cargo xtask web` with a hash of the build: the glue and the
      // wasm are cached as immutable, so their URLs must change with every build.
-@@ -71,6 +187,12 @@
+@@ -71,6 +196,12 @@
      const v = build.startsWith("__") ? "" : "?v=" + build;
      const t0 = performance.now();
      const params = new URLSearchParams(location.search);
