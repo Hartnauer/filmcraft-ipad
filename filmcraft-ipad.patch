@@ -109,7 +109,7 @@ index 2d2956d..776aeac 100644
 +    linked
 +}
 diff --git a/apps/filmcraft-web/src/lib.rs b/apps/filmcraft-web/src/lib.rs
-index fa37a9f..2c6eaad 100644
+index fa37a9f..75145f9 100644
 --- a/apps/filmcraft-web/src/lib.rs
 +++ b/apps/filmcraft-web/src/lib.rs
 @@ -26,6 +26,7 @@ pub mod fs;
@@ -138,12 +138,24 @@ index fa37a9f..2c6eaad 100644
  
      // Media kept in OPFS by earlier sessions come back under their paths (recovery).
      let restored = if !in_host_mode && opfs::available() && !query_flag("fresh") { recovery::restore_media().await } else { 0 };
+@@ -310,6 +322,11 @@ pub async fn start(canvas_id: String, asset_base: Option<String>) -> Result<(),
+                 if let Some(t) = toast {
+                     app.status(t);
+                 }
++                // A failed GPU allocation (tablets run out of graphics memory long before desktops)
++                // is reported instead of ending the app: wgpu's default handler panics.
++                if let Some(rs) = &cc.wgpu_render_state {
++                    rs.device.on_uncaptured_error(Arc::new(|e: eframe::wgpu::Error| log::error!("graphics error (the app keeps running): {e}")));
++                }
+                 let backend = cc.wgpu_render_state.as_ref().map(|rs| rs.adapter.get_info().backend);
+                 set_info("backend", json!(backend.map(|b| format!("{b:?}"))));
+                 // The GPU compositor needs float render targets everywhere: WebGPU only (WebGL2
 diff --git a/apps/filmcraft-web/src/lowmem.rs b/apps/filmcraft-web/src/lowmem.rs
 new file mode 100644
-index 0000000..505ef4c
+index 0000000..addb7b2
 --- /dev/null
 +++ b/apps/filmcraft-web/src/lowmem.rs
-@@ -0,0 +1,61 @@
+@@ -0,0 +1,71 @@
 +//! Low-memory mode for tablets (iPad Safari / home-screen app).
 +//!
 +//! iPadOS ends a Safari tab or home-screen app well before the device's RAM is used up (an iPad
@@ -205,8 +217,18 @@ index 0000000..505ef4c
 +pub fn source_cache_cap() -> Option<usize> {
 +    on().then_some(32 << 20)
 +}
++
++/// Bytes of decoded WebCodecs frames kept per source (one 4K picture is about 12 to 33 MB).
++pub fn webcodecs_cache_bytes() -> usize {
++    if on() { 64 << 20 } else { usize::MAX }
++}
++
++/// Browser video decoders kept open at once (each holds picture buffers in graphics memory).
++pub fn webcodecs_sessions() -> Option<usize> {
++    on().then_some(3)
++}
 diff --git a/apps/filmcraft-web/src/webcodecs.rs b/apps/filmcraft-web/src/webcodecs.rs
-index 3f91f50..0bda324 100644
+index 3f91f50..b7c3170 100644
 --- a/apps/filmcraft-web/src/webcodecs.rs
 +++ b/apps/filmcraft-web/src/webcodecs.rs
 @@ -50,8 +50,6 @@ struct Transfers {
@@ -218,15 +240,70 @@ index 3f91f50..0bda324 100644
  /// Chunks allowed in the decoder's queue before feeding pauses.
  const MAX_QUEUE: u32 = 24;
  /// A session that delivered nothing for this long may be restarted by another request.
-@@ -604,7 +602,7 @@ impl WcSource {
+@@ -74,6 +72,8 @@ thread_local! {
+     /// Codec families the browser decodes ("avc", "hevc", "vp9", "av1").
+     static SUPPORTED: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
+     static SESSIONS: RefCell<HashMap<u32, Session>> = RefCell::new(HashMap::new());
++    /// When each source last drove its session (tablets close the least recently used ones).
++    static SESSION_USE: RefCell<HashMap<u32, f64>> = RefCell::new(HashMap::new());
+     static NEXT_ID: Cell<u32> = const { Cell::new(1) };
+     static CANVAS: RefCell<Option<(web_sys::OffscreenCanvas, web_sys::OffscreenCanvasRenderingContext2d)>> = const { RefCell::new(None) };
+     static DECODED: Cell<u64> = const { Cell::new(0) };
+@@ -499,6 +499,30 @@ impl WcSource {
+         let n = t.samples.len();
+         SESSIONS.with(|ss| {
+             let mut ss = ss.borrow_mut();
++            SESSION_USE.with(|u| u.borrow_mut().insert(self.id, now_ms()));
++            // Each open decoder holds picture buffers in graphics memory, and every imported clip
++            // gets one for its thumbnail. On tablets only a few stay open: the least recently
++            // used idle one is closed (and reopened when its clip is shown again).
++            if let Some(limit) = crate::lowmem::webcodecs_sessions()
++                && !ss.contains_key(&self.id)
++            {
++                while ss.len() >= limit {
++                    let oldest = SESSION_USE.with(|u| {
++                        let u = u.borrow();
++                        ss.iter()
++                            .filter(|(_, s)| s.copying.get() == 0)
++                            .map(|(id, _)| (*id, u.get(id).copied().unwrap_or(0.0)))
++                            .min_by(|a, b| a.1.total_cmp(&b.1))
++                            .map(|(id, _)| id)
++                    });
++                    match oldest {
++                        Some(id) => {
++                            ss.remove(&id);
++                        }
++                        None => return Drive::Waiting,
++                    }
++                }
++            }
+             let s = match ss.entry(self.id) {
+                 std::collections::hash_map::Entry::Occupied(o) => o.into_mut(),
+                 std::collections::hash_map::Entry::Vacant(v) => match Session::new(&self.config) {
+@@ -604,7 +628,10 @@ impl WcSource {
              let f = if self.config.rotation != 0 { f.rotated(self.config.rotation) } else { f };
              c.frames.insert(pts, Arc::new(f));
          }
 -        while c.frames.len() > CACHE_FRAMES {
-+        while c.frames.len() > crate::lowmem::webcodecs_cache_frames() {
++        let max_bytes = crate::lowmem::webcodecs_cache_bytes();
++        while c.frames.len() > crate::lowmem::webcodecs_cache_frames()
++            || (c.frames.len() > 1 && c.frames.values().map(|f| f.byte_size()).sum::<usize>() > max_bytes)
++        {
              let Some(far) = c.frames.keys().copied().max_by_key(|p| (p - want).abs()) else { break };
              c.frames.remove(&far);
          }
+@@ -626,6 +653,11 @@ impl Drop for WcSource {
+                 ss.remove(&self.id);
+             }
+         });
++        SESSION_USE.with(|u| {
++            if let Ok(mut u) = u.try_borrow_mut() {
++                u.remove(&self.id);
++            }
++        });
+     }
+ }
+ 
 diff --git a/apps/filmcraft-web/web/index.html b/apps/filmcraft-web/web/index.html
 index 088de3d..cc1969d 100644
 --- a/apps/filmcraft-web/web/index.html

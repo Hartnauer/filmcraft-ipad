@@ -181,9 +181,9 @@
     }
   </script>
   <script type="module">
-    // `7f39791a4f1b842c` is replaced by `cargo xtask web` with a hash of the build: the glue and the
+    // `386e57b626708ce8` is replaced by `cargo xtask web` with a hash of the build: the glue and the
     // wasm are cached as immutable, so their URLs must change with every build.
-    const build = "7f39791a4f1b842c";
+    const build = "386e57b626708ce8";
     const v = build.startsWith("__") ? "" : "?v=" + build;
     const t0 = performance.now();
     const params = new URLSearchParams(location.search);
