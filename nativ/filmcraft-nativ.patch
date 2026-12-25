@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 37d22dc..2335286 100644
+index 37d22dc..fbb7a27 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -332,23 +332,6 @@ checksum = "3bc62ac97cc33321f50863d514c3bc38a453947a8f9e781137e47c7401020aed"
@@ -117,7 +117,7 @@ index 37d22dc..2335286 100644
   "rayon",
   "tempfile",
   "wgpu",
-@@ -4346,6 +4316,14 @@ dependencies = [
+@@ -4346,6 +4316,15 @@ dependencies = [
   "thiserror 2.0.21",
  ]
  
@@ -127,12 +127,13 @@ index 37d22dc..2335286 100644
 +dependencies = [
 + "objc2 0.6.5",
 + "objc2-foundation 0.3.2",
++ "objc2-ui-kit 0.3.2",
 +]
 +
  [[package]]
  name = "filmcraft-isobmff"
  version = "0.21.1"
-@@ -4426,7 +4404,7 @@ dependencies = [
+@@ -4426,7 +4405,7 @@ dependencies = [
   "objc2-core-video",
   "objc2-quartz-core 0.3.2",
   "objc2-video-toolbox",
@@ -141,7 +142,15 @@ index 37d22dc..2335286 100644
   "tempfile",
   "wgpu",
   "windows",
-@@ -4575,7 +4553,7 @@ dependencies = [
+@@ -4564,6 +4543,7 @@ dependencies = [
+  "filmcraft-geom",
+  "filmcraft-gpu",
+  "filmcraft-interchange",
++ "filmcraft-ipad-host",
+  "filmcraft-media",
+  "filmcraft-platform",
+  "filmcraft-project",
+@@ -4575,7 +4555,7 @@ dependencies = [
   "filmcraft-tts",
   "image",
   "log",
@@ -150,7 +159,7 @@ index 37d22dc..2335286 100644
   "rayon",
   "rustix 1.1.6",
   "serde",
-@@ -6851,7 +6829,7 @@ dependencies = [
+@@ -6851,7 +6831,7 @@ dependencies = [
   "bitflags 2.13.2",
   "block2 0.5.1",
   "objc2 0.5.2",
@@ -159,7 +168,7 @@ index 37d22dc..2335286 100644
   "objc2-foundation 0.2.2",
  ]
  
-@@ -6986,6 +6964,16 @@ dependencies = [
+@@ -6986,6 +6966,16 @@ dependencies = [
   "objc2-foundation 0.2.2",
  ]
  
@@ -176,7 +185,7 @@ index 37d22dc..2335286 100644
  [[package]]
  name = "objc2-core-media"
  version = "0.3.2"
-@@ -7200,13 +7188,13 @@ dependencies = [
+@@ -7200,13 +7190,13 @@ dependencies = [
   "objc2-cloud-kit 0.2.2",
   "objc2-core-data 0.2.2",
   "objc2-core-image 0.2.2",
@@ -193,7 +202,7 @@ index 37d22dc..2335286 100644
  ]
  
  [[package]]
-@@ -7216,9 +7204,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+@@ -7216,9 +7206,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "d87d638e33c06f577498cbcc50491496a3ed4246998a7fbba7ccb98b1e7eab22"
  dependencies = [
   "bitflags 2.13.2",
@@ -213,7 +222,7 @@ index 37d22dc..2335286 100644
  ]
  
  [[package]]
-@@ -7232,6 +7230,17 @@ dependencies = [
+@@ -7232,6 +7232,17 @@ dependencies = [
   "objc2-foundation 0.2.2",
  ]
  
@@ -231,7 +240,7 @@ index 37d22dc..2335286 100644
  [[package]]
  name = "objc2-user-notifications"
  version = "0.2.2"
-@@ -7241,10 +7250,20 @@ dependencies = [
+@@ -7241,10 +7252,20 @@ dependencies = [
   "bitflags 2.13.2",
   "block2 0.5.1",
   "objc2 0.5.2",
@@ -253,7 +262,7 @@ index 37d22dc..2335286 100644
  [[package]]
  name = "objc2-video-toolbox"
  version = "0.3.2"
-@@ -7668,12 +7687,6 @@ dependencies = [
+@@ -7668,12 +7689,6 @@ dependencies = [
   "windows-sys 0.61.2",
  ]
  
@@ -266,7 +275,7 @@ index 37d22dc..2335286 100644
  [[package]]
  name = "pollster"
  version = "1.0.1"
-@@ -8323,28 +8336,14 @@ dependencies = [
+@@ -8323,28 +8338,14 @@ dependencies = [
  [[package]]
  name = "rfd"
  version = "0.17.2"
@@ -1643,6 +1652,39 @@ index 48d29cd..6e8318d 100644
          objc2_video_toolbox::VTRegisterSupplementalVideoDecoderIfAvailable(t);
          objc2_video_toolbox::VTIsHardwareDecodeSupported(t)
      }
+diff --git a/crates/ui-egui/Cargo.toml b/crates/ui-egui/Cargo.toml
+index 64ee55e..4db8fa7 100644
+--- a/crates/ui-egui/Cargo.toml
++++ b/crates/ui-egui/Cargo.toml
+@@ -73,6 +73,9 @@ rustix = { version = "1", default-features = false, features = ["std", "time"] }
+ [target.'cfg(windows)'.dependencies]
+ cpu-time = "1"
+ 
++[target.'cfg(target_os = "ios")'.dependencies]
++filmcraft-ipad-host = { path = "../../ipad/native/host" }
++
+ [target.'cfg(all(not(target_arch = "wasm32"), any(not(unix), target_vendor = "apple", target_os = "android")))'.dependencies]
+ # Read the preferred tags before matching regional Chinese aliases.
+ sys-locale = "0.3.2"
+diff --git a/crates/ui-egui/src/app.rs b/crates/ui-egui/src/app.rs
+index f67ea67..e940a18 100644
+--- a/crates/ui-egui/src/app.rs
++++ b/crates/ui-egui/src/app.rs
+@@ -588,6 +588,14 @@ impl eframe::App for FilmcraftApp {
+     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+         #[cfg(not(target_arch = "wasm32"))]
+         crate::framework::before_ui(&ui.ctx().clone(), frame);
++        // Scroll bars and buttons end above the home bar.
++        #[cfg(target_os = "ios")]
++        egui::Panel::bottom("ipad-home-bar")
++            .exact_size(filmcraft_ipad_host::home_bar())
++            .frame(egui::Frame::NONE.fill(ui.visuals().panel_fill))
++            .show_separator_line(false)
++            .resizable(false)
++            .show(ui, |_| {});
+         self.ui_inner(ui, frame);
+         #[cfg(not(target_arch = "wasm32"))]
+         self.pump_file_panels(ui.ctx(), frame);
 diff --git a/crates/ui-egui/src/frames.rs b/crates/ui-egui/src/frames.rs
 index 3716595..6ae34fe 100644
 --- a/crates/ui-egui/src/frames.rs
@@ -1801,34 +1843,36 @@ index 0000000..6aa94dc
 +}
 diff --git a/ipad/native/host/Cargo.toml b/ipad/native/host/Cargo.toml
 new file mode 100644
-index 0000000..2da97a2
+index 0000000..3216e99
 --- /dev/null
 +++ b/ipad/native/host/Cargo.toml
-@@ -0,0 +1,10 @@
+@@ -0,0 +1,11 @@
 +[package]
 +name = "filmcraft-ipad-host"
 +version = "0.1.0"
 +edition = "2024"
-+description = "What FilmCraft needs from iPadOS before it starts"
++description = "What FilmCraft needs from iPadOS besides its pickers"
 +license = "MIT OR Apache-2.0"
 +
 +[target.'cfg(target_os = "ios")'.dependencies]
 +objc2 = "0.6.4"
-+objc2-foundation = { version = "0.3.2", features = ["NSError", "NSString"] }
++objc2-foundation = { version = "0.3.2", features = ["NSArray", "NSError", "NSString"] }
++objc2-ui-kit = { version = "0.3.2", features = ["UIApplication", "UIGeometry", "UIResponder", "UIView", "UIWindow"] }
 diff --git a/ipad/native/host/src/lib.rs b/ipad/native/host/src/lib.rs
 new file mode 100644
-index 0000000..d48143e
+index 0000000..3557950
 --- /dev/null
 +++ b/ipad/native/host/src/lib.rs
-@@ -0,0 +1,49 @@
-+//! What FilmCraft needs from iPadOS before it starts.
+@@ -0,0 +1,59 @@
++//! What FilmCraft needs from iPadOS besides its pickers.
 +#![cfg(target_os = "ios")]
 +
 +use std::path::PathBuf;
 +
-+use objc2::msg_send;
 +use objc2::runtime::{AnyClass, AnyObject};
++use objc2::{MainThreadMarker, msg_send};
 +use objc2_foundation::{NSError, NSString};
++use objc2_ui_kit::UIApplication;
 +
 +#[link(name = "AVFAudio", kind = "framework")]
 +unsafe extern "C" {}
@@ -1854,6 +1898,15 @@ index 0000000..d48143e
 +        // SAFETY: at the start of `main`; no other thread reads the environment yet.
 +        unsafe { std::env::set_var(name, folder) };
 +    }
++}
++
++/// Height in points of the strip at the bottom edge that belongs to iPadOS: the home bar lies over
++/// it, and a swipe from there leaves the app. 0 on an iPad with a home button.
++pub fn home_bar() -> f32 {
++    let Some(mtm) = MainThreadMarker::new() else { return 0.0 };
++    #[allow(deprecated)] // the app has the one scene
++    let window = UIApplication::sharedApplication(mtm).windows().firstObject();
++    window.map_or(0.0, |w| w.safeAreaInsets().bottom as f32)
 +}
 +
 +/// Plays sound with the ring switch off too, as video apps do.

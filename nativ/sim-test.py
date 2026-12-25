@@ -140,14 +140,21 @@ try:
     time.sleep(3)
     shot("4-projekt-wieder-offen")
     playing()
+    found = [e for e in ask("ui.elements", quiet=True) or [] if "earch" in json.dumps(e)]
+    print("Suchfelder:", json.dumps(found)[:700], flush=True)
+    if found:
+        ask("ui.click", id=found[0].get("widgetId") or found[0]["id"], fx=0.4, fy=0.5)
+        time.sleep(3)
+        shot("5-tastatur")
+        ask("ui.key", key="Escape")
     ask("ui.menu.invoke", command="file.import", params={})
     time.sleep(3)
-    shot("5-import-dialog")
+    shot("6-import-dialog")
     # Wie auf dem iPad: ohne alles starten.
     run("xcrun", "simctl", "terminate", DEVICE, BUNDLE)
     run("xcrun", "simctl", "launch", DEVICE, BUNDLE)
     time.sleep(12)
-    shot("6-normaler-start")
+    shot("7-normaler-start")
 except Exception as e:  # der Bericht unten hilft weiter
     print("ABBRUCH", repr(e))
     failed = True
