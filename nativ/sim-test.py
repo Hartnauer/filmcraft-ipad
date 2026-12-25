@@ -140,13 +140,16 @@ try:
     time.sleep(3)
     shot("4-projekt-wieder-offen")
     playing()
-    found = [e for e in ask("ui.elements", quiet=True) or [] if "earch" in json.dumps(e)]
+    found = [e for e in ask("ui.elements", quiet=True) or [] if e.get("id") == "project.search"]
     print("Suchfelder:", json.dumps(found)[:700], flush=True)
     if found:
-        ask("ui.click", id=found[0].get("widgetId") or found[0]["id"], fx=0.4, fy=0.5)
+        ask("ui.click", id="project.search", fx=0.4, fy=0.5)
         time.sleep(3)
         shot("5-tastatur")
+        found = [e for e in ask("ui.elements", quiet=True) or [] if e.get("id") == "project.search"]
+        print("Suchfeld mit Tastatur:", json.dumps(found)[:300], flush=True)
         ask("ui.key", key="Escape")
+        time.sleep(2)
     ask("ui.menu.invoke", command="file.import", params={})
     time.sleep(3)
     shot("6-import-dialog")

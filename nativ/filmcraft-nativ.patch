@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 37d22dc..fbb7a27 100644
+index 37d22dc..89e5724 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -332,23 +332,6 @@ checksum = "3bc62ac97cc33321f50863d514c3bc38a453947a8f9e781137e47c7401020aed"
@@ -117,7 +117,7 @@ index 37d22dc..fbb7a27 100644
   "rayon",
   "tempfile",
   "wgpu",
-@@ -4346,6 +4316,15 @@ dependencies = [
+@@ -4346,6 +4316,16 @@ dependencies = [
   "thiserror 2.0.21",
  ]
  
@@ -125,6 +125,7 @@ index 37d22dc..fbb7a27 100644
 +name = "filmcraft-ipad-host"
 +version = "0.1.0"
 +dependencies = [
++ "block2 0.6.2",
 + "objc2 0.6.5",
 + "objc2-foundation 0.3.2",
 + "objc2-ui-kit 0.3.2",
@@ -133,7 +134,7 @@ index 37d22dc..fbb7a27 100644
  [[package]]
  name = "filmcraft-isobmff"
  version = "0.21.1"
-@@ -4426,7 +4405,7 @@ dependencies = [
+@@ -4426,7 +4406,7 @@ dependencies = [
   "objc2-core-video",
   "objc2-quartz-core 0.3.2",
   "objc2-video-toolbox",
@@ -142,7 +143,7 @@ index 37d22dc..fbb7a27 100644
   "tempfile",
   "wgpu",
   "windows",
-@@ -4564,6 +4543,7 @@ dependencies = [
+@@ -4564,6 +4544,7 @@ dependencies = [
   "filmcraft-geom",
   "filmcraft-gpu",
   "filmcraft-interchange",
@@ -150,7 +151,7 @@ index 37d22dc..fbb7a27 100644
   "filmcraft-media",
   "filmcraft-platform",
   "filmcraft-project",
-@@ -4575,7 +4555,7 @@ dependencies = [
+@@ -4575,7 +4556,7 @@ dependencies = [
   "filmcraft-tts",
   "image",
   "log",
@@ -159,7 +160,7 @@ index 37d22dc..fbb7a27 100644
   "rayon",
   "rustix 1.1.6",
   "serde",
-@@ -6851,7 +6831,7 @@ dependencies = [
+@@ -6851,7 +6832,7 @@ dependencies = [
   "bitflags 2.13.2",
   "block2 0.5.1",
   "objc2 0.5.2",
@@ -168,7 +169,7 @@ index 37d22dc..fbb7a27 100644
   "objc2-foundation 0.2.2",
  ]
  
-@@ -6986,6 +6966,16 @@ dependencies = [
+@@ -6986,6 +6967,16 @@ dependencies = [
   "objc2-foundation 0.2.2",
  ]
  
@@ -185,7 +186,7 @@ index 37d22dc..fbb7a27 100644
  [[package]]
  name = "objc2-core-media"
  version = "0.3.2"
-@@ -7200,13 +7190,13 @@ dependencies = [
+@@ -7200,13 +7191,13 @@ dependencies = [
   "objc2-cloud-kit 0.2.2",
   "objc2-core-data 0.2.2",
   "objc2-core-image 0.2.2",
@@ -202,7 +203,7 @@ index 37d22dc..fbb7a27 100644
  ]
  
  [[package]]
-@@ -7216,9 +7206,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+@@ -7216,9 +7207,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "d87d638e33c06f577498cbcc50491496a3ed4246998a7fbba7ccb98b1e7eab22"
  dependencies = [
   "bitflags 2.13.2",
@@ -222,7 +223,7 @@ index 37d22dc..fbb7a27 100644
  ]
  
  [[package]]
-@@ -7232,6 +7232,17 @@ dependencies = [
+@@ -7232,6 +7233,17 @@ dependencies = [
   "objc2-foundation 0.2.2",
  ]
  
@@ -240,7 +241,7 @@ index 37d22dc..fbb7a27 100644
  [[package]]
  name = "objc2-user-notifications"
  version = "0.2.2"
-@@ -7241,10 +7252,20 @@ dependencies = [
+@@ -7241,10 +7253,20 @@ dependencies = [
   "bitflags 2.13.2",
   "block2 0.5.1",
   "objc2 0.5.2",
@@ -262,7 +263,7 @@ index 37d22dc..fbb7a27 100644
  [[package]]
  name = "objc2-video-toolbox"
  version = "0.3.2"
-@@ -7668,12 +7689,6 @@ dependencies = [
+@@ -7668,12 +7690,6 @@ dependencies = [
   "windows-sys 0.61.2",
  ]
  
@@ -275,7 +276,7 @@ index 37d22dc..fbb7a27 100644
  [[package]]
  name = "pollster"
  version = "1.0.1"
-@@ -8323,28 +8338,14 @@ dependencies = [
+@@ -8323,28 +8339,14 @@ dependencies = [
  [[package]]
  name = "rfd"
  version = "0.17.2"
@@ -1667,21 +1668,23 @@ index 64ee55e..4db8fa7 100644
  # Read the preferred tags before matching regional Chinese aliases.
  sys-locale = "0.3.2"
 diff --git a/crates/ui-egui/src/app.rs b/crates/ui-egui/src/app.rs
-index f67ea67..e940a18 100644
+index f67ea67..e360e96 100644
 --- a/crates/ui-egui/src/app.rs
 +++ b/crates/ui-egui/src/app.rs
-@@ -588,6 +588,14 @@ impl eframe::App for FilmcraftApp {
+@@ -588,6 +588,16 @@ impl eframe::App for FilmcraftApp {
      fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
          #[cfg(not(target_arch = "wasm32"))]
          crate::framework::before_ui(&ui.ctx().clone(), frame);
-+        // Scroll bars and buttons end above the home bar.
++        // Everything ends above the home bar, and above the on-screen keyboard while it is there.
 +        #[cfg(target_os = "ios")]
-+        egui::Panel::bottom("ipad-home-bar")
-+            .exact_size(filmcraft_ipad_host::home_bar())
-+            .frame(egui::Frame::NONE.fill(ui.visuals().panel_fill))
-+            .show_separator_line(false)
-+            .resizable(false)
-+            .show(ui, |_| {});
++        {
++            ui.painter().rect_filled(ui.max_rect(), 0.0, ui.visuals().panel_fill);
++            ui.set_max_height(ui.max_rect().height() - filmcraft_ipad_host::covered_bottom());
++            if ui.ctx().egui_wants_keyboard_input() {
++                // The keyboard comes and goes without a frame of its own.
++                ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
++            }
++        }
          self.ui_inner(ui, frame);
          #[cfg(not(target_arch = "wasm32"))]
          self.pump_file_panels(ui.ctx(), frame);
@@ -1843,10 +1846,10 @@ index 0000000..6aa94dc
 +}
 diff --git a/ipad/native/host/Cargo.toml b/ipad/native/host/Cargo.toml
 new file mode 100644
-index 0000000..3216e99
+index 0000000..359b59b
 --- /dev/null
 +++ b/ipad/native/host/Cargo.toml
-@@ -0,0 +1,11 @@
+@@ -0,0 +1,12 @@
 +[package]
 +name = "filmcraft-ipad-host"
 +version = "0.1.0"
@@ -1855,24 +1858,27 @@ index 0000000..3216e99
 +license = "MIT OR Apache-2.0"
 +
 +[target.'cfg(target_os = "ios")'.dependencies]
++block2 = "0.6.2"
 +objc2 = "0.6.4"
-+objc2-foundation = { version = "0.3.2", features = ["NSArray", "NSError", "NSString"] }
++objc2-foundation = { version = "0.3.2", features = ["NSArray", "NSDictionary", "NSError", "NSNotification", "NSOperation", "NSString", "block2"] }
 +objc2-ui-kit = { version = "0.3.2", features = ["UIApplication", "UIGeometry", "UIResponder", "UIView", "UIWindow"] }
 diff --git a/ipad/native/host/src/lib.rs b/ipad/native/host/src/lib.rs
 new file mode 100644
-index 0000000..3557950
+index 0000000..0a55748
 --- /dev/null
 +++ b/ipad/native/host/src/lib.rs
-@@ -0,0 +1,59 @@
+@@ -0,0 +1,92 @@
 +//! What FilmCraft needs from iPadOS besides its pickers.
 +#![cfg(target_os = "ios")]
 +
 +use std::path::PathBuf;
++use std::ptr::NonNull;
++use std::sync::atomic::{AtomicU32, Ordering};
 +
 +use objc2::runtime::{AnyClass, AnyObject};
 +use objc2::{MainThreadMarker, msg_send};
-+use objc2_foundation::{NSError, NSString};
-+use objc2_ui_kit::UIApplication;
++use objc2_foundation::{NSError, NSNotification, NSNotificationCenter, NSRect, NSString};
++use objc2_ui_kit::{UIApplication, UIKeyboardFrameEndUserInfoKey, UIKeyboardWillChangeFrameNotification};
 +
 +#[link(name = "AVFAudio", kind = "framework")]
 +unsafe extern "C" {}
@@ -1881,6 +1887,7 @@ index 0000000..3557950
 +pub fn prepare() {
 +    folders();
 +    sound();
++    keyboard();
 +}
 +
 +/// An app may only write inside a few folders of its container, and FilmCraft's Linux defaults
@@ -1900,13 +1907,43 @@ index 0000000..3557950
 +    }
 +}
 +
-+/// Height in points of the strip at the bottom edge that belongs to iPadOS: the home bar lies over
-+/// it, and a swipe from there leaves the app. 0 on an iPad with a home button.
-+pub fn home_bar() -> f32 {
++/// Height in points the on-screen keyboard covers at the bottom, as `f32` bits.
++static KEYBOARD: AtomicU32 = AtomicU32::new(0);
++
++/// Height in points that is not the app's at the bottom: what the on-screen keyboard covers, else
++/// the strip of the home bar, where a swipe leaves the app (0 on an iPad with a home button).
++pub fn covered_bottom() -> f32 {
 +    let Some(mtm) = MainThreadMarker::new() else { return 0.0 };
 +    #[allow(deprecated)] // the app has the one scene
 +    let window = UIApplication::sharedApplication(mtm).windows().firstObject();
-+    window.map_or(0.0, |w| w.safeAreaInsets().bottom as f32)
++    let home_bar = window.map_or(0.0, |w| w.safeAreaInsets().bottom as f32);
++    home_bar.max(f32::from_bits(KEYBOARD.load(Ordering::Relaxed)))
++}
++
++/// Follows the on-screen keyboard. A floating or split one covers no strip of its own.
++fn keyboard() {
++    let changed = block2::RcBlock::new(|note: NonNull<NSNotification>| {
++        let Some(mtm) = MainThreadMarker::new() else { return };
++        // SAFETY: the notification center passes a notification that lives for the call.
++        let Some(info) = (unsafe { note.as_ref() }).userInfo() else { return };
++        // SAFETY: a constant string of UIKit.
++        let key: &NSString = unsafe { UIKeyboardFrameEndUserInfoKey };
++        let Some(value) = info.objectForKey(key) else { return };
++        // SAFETY: UIKit documents the value as an `NSValue` holding a `CGRect`.
++        let frame: NSRect = unsafe { msg_send![&*value, CGRectValue] };
++        #[allow(deprecated)] // the app has the one scene
++        let Some(window) = UIApplication::sharedApplication(mtm).windows().firstObject() else { return };
++        let all = window.bounds();
++        let docked = frame.size.width >= all.size.width - 1.0 && frame.origin.y + frame.size.height >= all.size.height - 1.0;
++        let covered = if docked { (all.size.height - frame.origin.y).max(0.0) } else { 0.0 };
++        KEYBOARD.store((covered as f32).to_bits(), Ordering::Relaxed);
++    });
++    // SAFETY: a constant name of UIKit; without a queue the block runs where UIKit posts this
++    // notification, which is the main thread, and it may be sent (it captures nothing). The center
++    // keeps the observer.
++    unsafe {
++        NSNotificationCenter::defaultCenter().addObserverForName_object_queue_usingBlock(Some(UIKeyboardWillChangeFrameNotification), None, None, &changed);
++    }
 +}
 +
 +/// Plays sound with the ring switch off too, as video apps do.
