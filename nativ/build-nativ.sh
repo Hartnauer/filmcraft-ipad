@@ -9,7 +9,7 @@ BASE=c4e987c11c3b06e9f2d337421b6697ce7bb081d0
 SRC=${SRC:-$PWD/filmcraft-quelle}
 OUT=${OUT:-$PWD/ausgabe}
 if [ "${1:-}" = "--sim" ]; then TARGET=aarch64-apple-ios-sim PLATFORM=iPhoneSimulator; else TARGET=aarch64-apple-ios PLATFORM=iPhoneOS; fi
-export IPHONEOS_DEPLOYMENT_TARGET=16.0
+export IPHONEOS_DEPLOYMENT_TARGET=17.0
 export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
 # Der Simulator dient nur zum Testen: schneller übersetzen statt schneller laufen
 if [ "${1:-}" = "--sim" ]; then export CARGO_PROFILE_RELEASE_LTO=off; fi

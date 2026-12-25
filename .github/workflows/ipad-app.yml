@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
@@ -26,6 +26,15 @@ jobs:
           restore-keys: sim-
       - name: Bauen
         run: bash nativ/build-nativ.sh --sim
+      # auch nach einem Fehlschlag, damit der nächste Bau nicht von vorn beginnt
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            filmcraft-quelle/target
+          key: sim-${{ hashFiles('nativ/filmcraft-nativ.patch') }}-${{ github.run_id }}
       - name: Testclips
         run: |
           brew install -q ffmpeg 2>&1 | tail -1
@@ -41,7 +50,7 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
@@ -51,6 +60,15 @@ jobs:
           restore-keys: ipad-
       - name: Bauen
         run: bash nativ/build-nativ.sh
+      # auch nach einem Fehlschlag, damit der nächste Bau nicht von vorn beginnt
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            filmcraft-quelle/target
+          key: ipad-${{ hashFiles('nativ/filmcraft-nativ.patch') }}-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         with:
           name: FilmCraft-iPad
