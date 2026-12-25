@@ -2,6 +2,12 @@
 name: iPad-App
 on:
   workflow_dispatch:
+    inputs:
+      teil:
+        description: Was gebaut wird
+        type: choice
+        options: [ipad, simulator, beides]
+        default: ipad
   push:
     branches: [main]
     paths: ["nativ/**", ".github/workflows/ipad-app.yml"]
@@ -9,6 +15,7 @@ permissions:
   contents: read
 jobs:
   simulator:
+    if: github.event_name != 'workflow_dispatch' || inputs.teil != 'ipad'
     runs-on: macos-15
     timeout-minutes: 120
     concurrency:
@@ -63,7 +70,7 @@ jobs:
     runs-on: macos-15-intel
     timeout-minutes: 120
     # Dauert lange: nur von Hand oder wenn [ipad] in der Commit-Nachricht steht
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ipad]')
+    if: (github.event_name == 'workflow_dispatch' && inputs.teil != 'simulator') || contains(github.event.head_commit.message, '[ipad]')
     concurrency:
       group: ipad-geraet
       cancel-in-progress: true
