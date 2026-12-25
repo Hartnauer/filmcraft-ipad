@@ -115,3 +115,11 @@ Medienpfade zeigen dann auf `/files/…`. Verknüpfe sie in FilmCraft auf Window
 - **Sparmodus testweise abschalten** (nur auf iPads mit 6 GB RAM sinnvoll): `?fullmem` anhängen.
 - **Neue Version:** Den neuen Ordner auf dieselbe Adresse hochladen und die App einmal mit Internet
   öffnen. Sie aktualisiert sich dann selbst.
+
+## Meldung „FilmCraft wurde beim letzten Mal unerwartet beendet“
+
+- Die Leiste erscheint nur, wenn FilmCraft verschwunden ist, **während es auf dem Bildschirm war**. Safari
+  wegwischen oder die App wechseln zählt nicht als Absturz.
+- Hinter „Zuletzt:“ stehen die letzten Messwerte vor dem Abbruch. Ein Foto davon hilft bei der Fehlersuche.
+- Bricht FilmCraft zweimal kurz nach dem Start ab, öffnet es beim nächsten Mal ein leeres Projekt. Deine Clips
+  bleiben gespeichert; „Gesichertes Projekt öffnen“ holt das Projekt zurück.

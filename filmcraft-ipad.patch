@@ -547,8 +547,102 @@ index 3f91f50..fe30595 100644
      }
  }
  
+diff --git a/apps/filmcraft-web/src/webcodecs/pixels.rs b/apps/filmcraft-web/src/webcodecs/pixels.rs
+index dc99e77..b99ee94 100644
+--- a/apps/filmcraft-web/src/webcodecs/pixels.rs
++++ b/apps/filmcraft-web/src/webcodecs/pixels.rs
+@@ -1,5 +1,6 @@
+ //! Browser planes -> core frames; no color conversion or chroma reconstruction here.
+ 
++use std::cell::RefCell;
+ use std::sync::Arc;
+ 
+ use filmcraft_color::{ColorInfo, Matrix, Primaries, Range, Transfer};
+@@ -77,6 +78,46 @@ fn plane(raw: &js_sys::Uint8Array, layout: &JsValue, width: u32, height: u32) ->
+ }
+ 
+ /// Copy native 8-bit YUV planes; unsupported formats/geometry return a counted Canvas fallback reason.
++/// Copy targets kept for the next picture.
++const KEPT_BUFFERS: usize = 4;
++
++thread_local! {
++    static BUFFERS: RefCell<Vec<js_sys::Uint8Array>> = const { RefCell::new(Vec::new()) };
++}
++
++/// The JavaScript buffer a picture is copied into (12 MB for 4K), used again for the next one: a new
++/// one each time piles up hundreds of megabytes outside wasm memory until the browser collects
++/// them, and iPadOS ends the page first.
++struct CopyBuffer(js_sys::Uint8Array);
++
++impl CopyBuffer {
++    fn take(bytes: u32) -> Result<Self, &'static str> {
++        let kept = BUFFERS.with(|b| {
++            let mut b = b.borrow_mut();
++            // another picture size: those buffers are of no more use
++            b.retain(|a| a.length() == bytes);
++            b.pop()
++        });
++        if let Some(a) = kept {
++            return Ok(Self(a));
++        }
++        let array: js_sys::Function = get(&js_sys::global(), "Uint8Array").dyn_into().map_err(|_| "allocation")?;
++        js_sys::Reflect::construct(&array, &js_sys::Array::of1(&bytes.into())).and_then(|v| v.dyn_into()).map(Self).map_err(|_| "allocation")
++    }
++}
++
++impl Drop for CopyBuffer {
++    fn drop(&mut self) {
++        BUFFERS.with(|b| {
++            if let Ok(mut b) = b.try_borrow_mut()
++                && b.len() < KEPT_BUFFERS
++            {
++                b.push(self.0.clone());
++            }
++        });
++    }
++}
++
+ pub(super) async fn read(frame: &JsValue, cfg: &Config) -> Result<(VideoFrame, u32), &'static str> {
+     let format = get(frame, "format").as_string().ok_or("format")?;
+     let (chroma, alpha, interleaved) = match format.as_str() {
+@@ -103,9 +144,8 @@ pub(super) async fn read(frame: &JsValue, cfg: &Config) -> Result<(VideoFrame, u
+     let options = obj(&[("rect", rect)]);
+     let bytes =
+         integer(call(frame, "allocationSize", &[&options]).map_err(|_| "allocation")?).filter(|n| *n > 0 && *n <= MAX_COPY_BYTES).ok_or("allocation")?;
+-    let array: js_sys::Function = get(&js_sys::global(), "Uint8Array").dyn_into().map_err(|_| "allocation")?;
+-    let raw: js_sys::Uint8Array =
+-        js_sys::Reflect::construct(&array, &js_sys::Array::of1(&bytes.into())).and_then(|v| v.dyn_into()).map_err(|_| "allocation")?;
++    let buffer = CopyBuffer::take(bytes)?;
++    let raw = &buffer.0;
+     let promise = call(frame, "copyTo", &[raw.as_ref(), &options]).map_err(|_| "copy")?.dyn_into::<js_sys::Promise>().map_err(|_| "copy")?;
+     let layout = js_sys::Array::from(&JsFuture::from(promise).await.map_err(|_| "copy")?);
+     let count = if interleaved {
+@@ -120,9 +160,9 @@ pub(super) async fn read(frame: &JsValue, cfg: &Config) -> Result<(VideoFrame, u
+     }
+     let (sx, sy) = chroma.shifts();
+     let (cw, ch) = (w.div_ceil(1 << sx), h.div_ceil(1 << sy));
+-    let y = plane(&raw, &layout.get(0), w, h)?;
++    let y = plane(raw, &layout.get(0), w, h)?;
+     let (u, v) = if interleaved {
+-        let uv = plane(&raw, &layout.get(1), cw.checked_mul(2).ok_or("allocation")?, ch)?;
++        let uv = plane(raw, &layout.get(1), cw.checked_mul(2).ok_or("allocation")?, ch)?;
+         let pairs = uv.as_chunks::<2>().0;
+         let (mut u, mut v) = (Vec::new(), Vec::new());
+         u.try_reserve_exact(pairs.len()).map_err(|_| "memory")?;
+@@ -131,9 +171,9 @@ pub(super) async fn read(frame: &JsValue, cfg: &Config) -> Result<(VideoFrame, u
+         v.extend(pairs.iter().map(|p| p[1]));
+         (u, v)
+     } else {
+-        (plane(&raw, &layout.get(1), cw, ch)?, plane(&raw, &layout.get(2), cw, ch)?)
++        (plane(raw, &layout.get(1), cw, ch)?, plane(raw, &layout.get(2), cw, ch)?)
+     };
+-    let alpha = if alpha { Some(Arc::new(plane(&raw, &layout.get(3), w, h)?)) } else { None };
++    let alpha = if alpha { Some(Arc::new(plane(raw, &layout.get(3), w, h)?)) } else { None };
+     Ok((
+         VideoFrame {
+             width: w,
 diff --git a/apps/filmcraft-web/web/index.html b/apps/filmcraft-web/web/index.html
-index 088de3d..6f85c60 100644
+index 088de3d..d278963 100644
 --- a/apps/filmcraft-web/web/index.html
 +++ b/apps/filmcraft-web/web/index.html
 @@ -2,13 +2,38 @@
@@ -749,7 +843,7 @@ index 088de3d..6f85c60 100644
    <script type="module">
      // `__FC_BUILD__` is replaced by `cargo xtask web` with a hash of the build: the glue and the
      // wasm are cached as immutable, so their URLs must change with every build.
-@@ -71,12 +238,76 @@
+@@ -71,12 +238,79 @@
      const v = build.startsWith("__") ? "" : "?v=" + build;
      const t0 = performance.now();
      const params = new URLSearchParams(location.search);
@@ -760,8 +854,8 @@ index 088de3d..6f85c60 100644
 +      history.replaceState(null, "", location.pathname + "?" + params.toString().replace(/=(&|$)/g, "$1") + location.hash);
 +    }
 +    // Tablets: iPadOS ends a page that takes too much memory and reloads it, and the recovered
-+    // project could end it again on every start. A run that ends without `pagehide` within two
-+    // minutes of starting counts as a crash; after two in a row the next start skips the recovered
++    // project could end it again on every start. A run that ends on screen, without `pagehide`, within
++    // two minutes of starting counts as a crash; after two in a row the next start skips the recovered
 +    // project (the media stay stored) and offers it back. The last state seen is shown after a crash.
 +    const RUN = "filmcraft-run";
 +    let run = {};
@@ -777,7 +871,10 @@ index 088de3d..6f85c60 100644
 +    const state = { running: true, started: Date.now(), crashes: safeStart ? 0 : crashes, last: run.last || "" };
 +    if (window.filmcraftTablet) {
 +      saveRun(state);
-+      addEventListener("pagehide", () => saveRun({ ...state, running: false, crashes: 0 }));
++      addEventListener("pagehide", () => { state.running = false; saveRun({ ...state, crashes: 0 }); });
++      // In the background iPadOS ends pages without any event, and so does closing Safari from the
++      // app switcher: neither is a crash, so a run only counts while it is on screen.
++      document.addEventListener("visibilitychange", () => { state.running = !document.hidden; saveRun(state); });
 +      setTimeout(() => { state.crashes = 0; saveRun(state); }, 120000);
 +    }
 +    if (crashedBefore) {
@@ -785,8 +882,8 @@ index 088de3d..6f85c60 100644
 +      bar.style.cssText = "position:fixed;left:8px;right:8px;bottom:56px;z-index:12;background:#2a2c33;color:#eee;font:13px -apple-system,sans-serif;padding:10px 12px;border-radius:10px;box-shadow:0 2px 12px #0008";
 +      const msg = document.createElement("div");
 +      msg.textContent = (safeStart
-+        ? "FilmCraft wurde zweimal kurz nach dem Start von iPadOS beendet (zu wenig Speicher). Diesmal ist das gesicherte Projekt nicht geöffnet; deine Clips sind weiter gespeichert. "
-+        : "FilmCraft wurde von iPadOS beendet (zu wenig Speicher). ") + "Zuletzt: " + (run.last || "–");
++        ? "FilmCraft wurde zweimal kurz nach dem Start unerwartet beendet. Diesmal ist das gesicherte Projekt nicht geöffnet; deine Clips sind weiter gespeichert. "
++        : "FilmCraft wurde beim letzten Mal unerwartet beendet. ") + "Zuletzt: " + (run.last || "–");
 +      bar.appendChild(msg);
 +      const row = document.createElement("div");
 +      row.style.cssText = "margin-top:8px;display:flex;gap:8px";
