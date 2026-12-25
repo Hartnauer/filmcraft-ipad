@@ -1,0 +1,57 @@
+# Baut FilmCraft als echte iPad-App und probiert sie im iPad-Simulator aus.
+name: iPad-App
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["nativ/**", ".github/workflows/ipad-app.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: ipad-app
+  cancel-in-progress: true
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            filmcraft-quelle/target
+          key: sim-${{ hashFiles('nativ/filmcraft-nativ.patch') }}
+          restore-keys: sim-
+      - name: Bauen
+        run: bash nativ/build-nativ.sh --sim
+      - name: Testclips
+        run: |
+          brew install -q ffmpeg 2>&1 | tail -1
+          ffmpeg -v error -f lavfi -i testsrc2=size=3840x2160:rate=30 -f lavfi -i sine=440 -t 12 -c:v h264_videotoolbox -b:v 40M -pix_fmt yuv420p -c:a aac H264_4K.mov
+          ffmpeg -v error -f lavfi -i testsrc2=size=3840x2160:rate=30 -t 12 -c:v hevc_videotoolbox -b:v 30M -profile:v main10 -pix_fmt p010le -tag:v hvc1 -color_primaries bt2020 -color_trc arib-std-b67 -colorspace bt2020nc HEVC_HDR.mov
+          ls -lh *.mov
+      - name: Im iPad-Simulator ausprobieren
+        timeout-minutes: 15
+        run: python3 -u nativ/sim-test.py ausgabe/iPhoneSimulator/FilmCraft.app H264_4K.mov HEVC_HDR.mov
+  ipad:
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            filmcraft-quelle/target
+          key: ipad-${{ hashFiles('nativ/filmcraft-nativ.patch') }}
+          restore-keys: ipad-
+      - name: Bauen
+        run: bash nativ/build-nativ.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FilmCraft-iPad
+          path: ausgabe/FilmCraft.ipa
+          retention-days: 30

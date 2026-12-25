@@ -1,0 +1,2573 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 37d22dc..2335286 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -332,23 +332,6 @@ checksum = "3bc62ac97cc33321f50863d514c3bc38a453947a8f9e781137e47c7401020aed"
+ [[package]]
+ name = "arboard"
+ version = "3.7.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "aeb9553e62312c8756a5979254fc6d7da8bbeb5986a1e17037fab932f7037917"
+-dependencies = [
+- "clipboard-win",
+- "image",
+- "log",
+- "objc2 0.6.5",
+- "objc2-app-kit 0.3.2",
+- "objc2-core-foundation",
+- "objc2-core-graphics",
+- "objc2-foundation 0.3.2",
+- "parking_lot",
+- "percent-encoding",
+- "windows-sys 0.61.2",
+- "wl-clipboard-rs",
+- "x11rb",
+-]
+ 
+ [[package]]
+ name = "arg_enum_proc_macro"
+@@ -1990,7 +1973,7 @@ dependencies = [
+  "eframe",
+  "egui-wgpu",
+  "log",
+- "pollster 1.0.1",
++ "pollster",
+  "serde",
+  "serde_json",
+  "thiserror 2.0.21",
+@@ -3349,22 +3332,6 @@ dependencies = [
+ [[package]]
+ name = "display-info"
+ version = "0.5.10"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "9a69fa7908855a7f1d1a242aac1c5d60f2f3e15fc1ad69dbec067e39206d4f5d"
+-dependencies = [
+- "log",
+- "objc2 0.6.5",
+- "objc2-app-kit 0.3.2",
+- "objc2-core-foundation",
+- "objc2-core-graphics",
+- "objc2-foundation 0.3.2",
+- "scopeguard",
+- "smithay-client-toolkit 0.20.0",
+- "thiserror 2.0.21",
+- "widestring",
+- "windows",
+- "xcb",
+-]
+ 
+ [[package]]
+ name = "displaydoc"
+@@ -3584,7 +3551,7 @@ dependencies = [
+  "objc2-foundation 0.3.2",
+  "parking_lot",
+  "percent-encoding",
+- "pollster 1.0.1",
++ "pollster",
+  "profiling",
+  "raw-window-handle",
+  "send_wrapper",
+@@ -3684,7 +3651,7 @@ dependencies = [
+  "image",
+  "kittest",
+  "log",
+- "pollster 1.0.1",
++ "pollster",
+  "serde",
+  "toml",
+  "wgpu",
+@@ -4014,10 +3981,13 @@ dependencies = [
+  "craft",
+  "eframe",
+  "egui",
++ "filmcraft-codecs",
+  "filmcraft-engine",
+  "filmcraft-export",
+  "filmcraft-format",
+  "filmcraft-gpu",
++ "filmcraft-ipad-host",
++ "filmcraft-media",
+  "filmcraft-platform",
+  "filmcraft-project",
+  "filmcraft-render",
+@@ -4025,7 +3995,7 @@ dependencies = [
+  "filmcraft-ui-egui",
+  "log",
+  "objc2-foundation 0.3.2",
+- "pollster 1.0.1",
++ "pollster",
+  "rfd",
+  "serde_json",
+  "thiserror 2.0.21",
+@@ -4299,7 +4269,7 @@ dependencies = [
+  "filmcraft-render",
+  "filmcraft-testkit",
+  "filmcraft-time",
+- "pollster 1.0.1",
++ "pollster",
+  "wgpu",
+ ]
+ 
+@@ -4319,7 +4289,7 @@ dependencies = [
+  "filmcraft-time",
+  "image",
+  "log",
+- "pollster 1.0.1",
++ "pollster",
+  "rayon",
+  "tempfile",
+  "wgpu",
+@@ -4346,6 +4316,14 @@ dependencies = [
+  "thiserror 2.0.21",
+ ]
+ 
++[[package]]
++name = "filmcraft-ipad-host"
++version = "0.1.0"
++dependencies = [
++ "objc2 0.6.5",
++ "objc2-foundation 0.3.2",
++]
++
+ [[package]]
+ name = "filmcraft-isobmff"
+ version = "0.21.1"
+@@ -4426,7 +4404,7 @@ dependencies = [
+  "objc2-core-video",
+  "objc2-quartz-core 0.3.2",
+  "objc2-video-toolbox",
+- "pollster 1.0.1",
++ "pollster",
+  "tempfile",
+  "wgpu",
+  "windows",
+@@ -4575,7 +4553,7 @@ dependencies = [
+  "filmcraft-tts",
+  "image",
+  "log",
+- "pollster 1.0.1",
++ "pollster",
+  "rayon",
+  "rustix 1.1.6",
+  "serde",
+@@ -6851,7 +6829,7 @@ dependencies = [
+  "bitflags 2.13.2",
+  "block2 0.5.1",
+  "objc2 0.5.2",
+- "objc2-core-location",
++ "objc2-core-location 0.2.2",
+  "objc2-foundation 0.2.2",
+ ]
+ 
+@@ -6986,6 +6964,16 @@ dependencies = [
+  "objc2-foundation 0.2.2",
+ ]
+ 
++[[package]]
++name = "objc2-core-location"
++version = "0.3.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ca347214e24bc973fc025fd0d36ebb179ff30536ed1f80252706db19ee452009"
++dependencies = [
++ "objc2 0.6.5",
++ "objc2-foundation 0.3.2",
++]
++
+ [[package]]
+ name = "objc2-core-media"
+ version = "0.3.2"
+@@ -7200,13 +7188,13 @@ dependencies = [
+  "objc2-cloud-kit 0.2.2",
+  "objc2-core-data 0.2.2",
+  "objc2-core-image 0.2.2",
+- "objc2-core-location",
++ "objc2-core-location 0.2.2",
+  "objc2-foundation 0.2.2",
+  "objc2-link-presentation",
+  "objc2-quartz-core 0.2.2",
+  "objc2-symbols",
+- "objc2-uniform-type-identifiers",
+- "objc2-user-notifications",
++ "objc2-uniform-type-identifiers 0.2.2",
++ "objc2-user-notifications 0.2.2",
+ ]
+ 
+ [[package]]
+@@ -7216,9 +7204,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "d87d638e33c06f577498cbcc50491496a3ed4246998a7fbba7ccb98b1e7eab22"
+ dependencies = [
+  "bitflags 2.13.2",
++ "block2 0.6.2",
+  "objc2 0.6.5",
++ "objc2-cloud-kit 0.3.2",
++ "objc2-core-data 0.3.2",
+  "objc2-core-foundation",
++ "objc2-core-graphics",
++ "objc2-core-image 0.3.2",
++ "objc2-core-location 0.3.2",
++ "objc2-core-text",
+  "objc2-foundation 0.3.2",
++ "objc2-quartz-core 0.3.2",
++ "objc2-uniform-type-identifiers 0.3.2",
++ "objc2-user-notifications 0.3.2",
+ ]
+ 
+ [[package]]
+@@ -7232,6 +7230,17 @@ dependencies = [
+  "objc2-foundation 0.2.2",
+ ]
+ 
++[[package]]
++name = "objc2-uniform-type-identifiers"
++version = "0.3.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7902ac02859fc1f7045f8b598c63f1ae0cc7efeaa06a9bc9f3d9a3c955974fa4"
++dependencies = [
++ "block2 0.6.2",
++ "objc2 0.6.5",
++ "objc2-foundation 0.3.2",
++]
++
+ [[package]]
+ name = "objc2-user-notifications"
+ version = "0.2.2"
+@@ -7241,10 +7250,20 @@ dependencies = [
+  "bitflags 2.13.2",
+  "block2 0.5.1",
+  "objc2 0.5.2",
+- "objc2-core-location",
++ "objc2-core-location 0.2.2",
+  "objc2-foundation 0.2.2",
+ ]
+ 
++[[package]]
++name = "objc2-user-notifications"
++version = "0.3.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9df9128cbbfef73cda168416ccf7f837b62737d748333bfe9ab71c245d76613e"
++dependencies = [
++ "objc2 0.6.5",
++ "objc2-foundation 0.3.2",
++]
++
+ [[package]]
+ name = "objc2-video-toolbox"
+ version = "0.3.2"
+@@ -7668,12 +7687,6 @@ dependencies = [
+  "windows-sys 0.61.2",
+ ]
+ 
+-[[package]]
+-name = "pollster"
+-version = "0.4.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "2f3a9f18d041e6d0e102a0a46750538147e5e8992d3b4873aaafee2520b00ce3"
+-
+ [[package]]
+ name = "pollster"
+ version = "1.0.1"
+@@ -8323,28 +8336,14 @@ dependencies = [
+ [[package]]
+ name = "rfd"
+ version = "0.17.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "20dafead71c16a34e1ff357ddefc8afc11e7d51d6d2b9fbd07eaa48e3e540220"
+ dependencies = [
+  "block2 0.6.2",
+  "dispatch2",
+- "js-sys",
+- "libc",
+- "log",
+  "objc2 0.6.5",
+- "objc2-app-kit 0.3.2",
+- "objc2-core-foundation",
+  "objc2-foundation 0.3.2",
+- "percent-encoding",
+- "pollster 0.4.0",
++ "objc2-ui-kit 0.3.2",
++ "objc2-uniform-type-identifiers 0.3.2",
+  "raw-window-handle",
+- "wasm-bindgen",
+- "wasm-bindgen-futures",
+- "wayland-backend",
+- "wayland-client",
+- "wayland-protocols",
+- "web-sys",
+- "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+diff --git a/Cargo.toml b/Cargo.toml
+index 9861108..f64197a 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -166,6 +166,10 @@ codegen-units = 1
+ 
+ # Keep the complete egui family and native event bridge on reviewed fork commits.
+ [patch.crates-io]
++# iPad build: these crates do not know iPadOS (this tree no longer builds the desktop app)
++rfd = { path = "ipad/native/rfd" }
++display-info = { path = "ipad/native/display-info" }
++arboard = { path = "ipad/native/arboard" }
+ # BEGIN port-kit framework overrides
+ krilla = { git = "https://github.com/storytold/craft-libs", rev = "52b9746cbc2f5e2952f63bedda247643cd0614fa" }
+ hayro = { git = "https://github.com/storytold/craft-libs", rev = "52b9746cbc2f5e2952f63bedda247643cd0614fa" }
+diff --git a/apps/filmcraft-web/src/fs.rs b/apps/filmcraft-web/src/fs.rs
+index 3b57ddc..a249c8e 100644
+--- a/apps/filmcraft-web/src/fs.rs
++++ b/apps/filmcraft-web/src/fs.rs
+@@ -25,7 +25,8 @@ use wasm_bindgen_futures::JsFuture;
+ pub const CHUNK: u64 = 1 << 20;
+ /// Chunks fetched past the end of a read (sequential playback, demuxer scans).
+ const READ_AHEAD: u64 = 3;
+-/// Bytes of cached chunks kept (least recently used evicted).
++/// Bytes of cached chunks kept on desktops (least recently used evicted); tablets keep less
++/// ([`crate::lowmem::chunk_cache_budget`]).
+ pub const CACHE_BUDGET: usize = 384 << 20;
+ /// Largest Blob `read_file` will load whole (captions, interchange documents, projects).
+ const WHOLE_FILE_MAX: u64 = 256 << 20;
+@@ -192,13 +193,14 @@ impl Fs {
+     }
+ 
+     fn evict(&mut self) {
+-        if self.bytes <= CACHE_BUDGET {
++        let budget = crate::lowmem::chunk_cache_budget();
++        if self.bytes <= budget {
+             return;
+         }
+         let mut all: Vec<((u32, u64), u64, usize)> = self.chunks.iter().map(|(k, (d, t))| (*k, *t, d.len())).collect();
+         all.sort_unstable_by_key(|x| x.1);
+         for (k, _, n) in all {
+-            if self.bytes <= CACHE_BUDGET * 9 / 10 {
++            if self.bytes <= budget * 9 / 10 {
+                 break;
+             }
+             self.chunks.remove(&k);
+diff --git a/apps/filmcraft-web/src/import.rs b/apps/filmcraft-web/src/import.rs
+index 2d2956d..776aeac 100644
+--- a/apps/filmcraft-web/src/import.rs
++++ b/apps/filmcraft-web/src/import.rs
+@@ -129,11 +129,24 @@ async fn import_files_into(files: Vec<web_sys::File>, bin: Option<u64>) -> Value
+     let mut paths = Vec::new();
+     let mut sequences = Vec::new();
+     let mut documents = Vec::new();
++    let mut relinked: Vec<Value> = Vec::new();
+     for f in files {
+         let name = f.name();
+         let size = f.size() as u64;
+         let path = fs::register_blob(&name, f.clone().into());
+         prewarm(&path, size).await;
++        // A project made on another computer (Windows: `C:\\…\\clip.mp4`) has its media offline
++        // here. A file with the same name links those clips instead of importing a second copy.
++        if !crate::host::is_project(&name) {
++            let (n, p) = (name.clone(), path.clone());
++            let linked = on_ui(move |w, _| relink_offline_by_name(&mut w.app.session, &n, &p)).await;
++            if !linked.is_empty() {
++                crate::recovery::keep_media(&path, &f);
++                relinked.extend(linked);
++                paths.push(json!(path));
++                continue;
++            }
++        }
+         match import_path(path.clone(), bin).await {
+             Ok(v) => {
+                 items.extend(v.get("items").and_then(Value::as_array).cloned().unwrap_or_default());
+@@ -152,8 +165,14 @@ async fn import_files_into(files: Vec<web_sys::File>, bin: Option<u64>) -> Value
+     if !errors.is_empty() {
+         let msg = errors.iter().filter_map(Value::as_str).collect::<Vec<_>>().join("; ");
+         crate::post(move |w, _| w.app.status(msg));
++    } else if !relinked.is_empty() {
++        let msg = format!("Linked {} offline clip(s) to the imported files", relinked.len());
++        crate::post(move |w, _| w.app.status(msg));
+     }
+     let mut result = json!({"items": items, "errors": errors, "paths": paths});
++    if !relinked.is_empty() {
++        result["relinked"] = json!(relinked);
++    }
+     if !documents.is_empty() {
+         result["sequences"] = json!(sequences);
+         result["documents"] = json!(documents);
+@@ -266,3 +285,34 @@ fn relink_file(f: web_sys::File, command: String, mut params: Value) {
+         });
+     });
+ }
++
++/// The file name of a saved media path, whichever system wrote it (`/` or `\\`).
++fn file_name_of(path: &str) -> &str {
++    path.rsplit(['/', '\\']).next().unwrap_or(path)
++}
++
++/// Link every media item whose file is missing and whose file name matches `name` (letter case
++/// ignored) to the browser file at `path`. Returns the items linked; a failed link leaves the item
++/// offline (it can still be linked by hand in Link Media).
++fn relink_offline_by_name(session: &mut filmcraft_engine::Session, name: &str, path: &str) -> Vec<Value> {
++    let wanted = name.to_lowercase();
++    let candidates: Vec<u64> = session
++        .project
++        .items
++        .iter()
++        .filter_map(|(id, item)| {
++            let m = item.as_media()?;
++            let filmcraft_engine::project::MediaRef::File { path: old } = &m.media else { return None };
++            let missing = m.offline || (old != path && fs::blob(old).is_none() && fs::mem_bytes(old).is_none());
++            (missing && file_name_of(old).to_lowercase() == wanted).then_some(id.0)
++        })
++        .collect();
++    let mut linked = Vec::new();
++    for item in candidates {
++        match session.execute("media.relink", json!({"item": item, "path": path})) {
++            Ok(_) => linked.push(json!({"item": item, "path": path})),
++            Err(e) => log::warn!("relink of item {item} by file name failed: {e}"),
++        }
++    }
++    linked
++}
+diff --git a/apps/filmcraft-web/src/lib.rs b/apps/filmcraft-web/src/lib.rs
+index fa37a9f..c0177c1 100644
+--- a/apps/filmcraft-web/src/lib.rs
++++ b/apps/filmcraft-web/src/lib.rs
+@@ -26,6 +26,7 @@ pub mod fs;
+ pub mod host;
+ pub mod hostmode;
+ pub mod import;
++pub mod lowmem;
+ pub mod names;
+ pub mod opfs;
+ pub mod recovery;
+@@ -110,6 +111,8 @@ pub struct WebApp {
+     pub saves: host::Saves,
+     /// Browser picks and window drops waiting to be imported.
+     pub intake: craft::platform::open::FileIntake,
++    /// When the texture memory was last reported.
++    pub textures_counted: Option<web_time::Instant>,
+ }
+ 
+ impl eframe::App for WebApp {
+@@ -147,6 +150,17 @@ impl eframe::App for WebApp {
+         }
+         self.autosave.tick(&self.app.session, ctx);
+         filmcraft_ui_egui::framework::close_path(ctx, &mut self.app);
++        // Graphics memory held by the interface's textures (diagnostics: tablets run out of it).
++        let now = web_time::Instant::now();
++        if self.textures_counted.is_none_or(|t| now.duration_since(t).as_millis() >= 1000) {
++            self.textures_counted = Some(now);
++            let (count, bytes) = {
++                let tm = ctx.tex_manager();
++                let tm = tm.read();
++                (tm.allocated().len(), tm.allocated().map(|(_, m)| m.bytes_used()).sum::<usize>())
++            };
++            set_info("textures", json!({"count": count, "bytes": bytes}));
++        }
+     }
+ 
+     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+@@ -223,6 +237,17 @@ pub async fn start(canvas_id: String, asset_base: Option<String>) -> Result<(),
+     set_info("threads", json!(false));
+     set_info("frameWorkers", json!("cooperative"));
+     set_info("opfs", json!(opfs::available()));
++    // Tablets (iPad): smaller caches so iPadOS does not end the page (`lowmem`).
++    if let Some(budget) = lowmem::frame_budget() {
++        filmcraft_codecs::set_frame_budget(budget);
++    }
++    if let Some(cap) = lowmem::frame_server_cap() {
++        filmcraft_ui_egui::frames::set_cache_cap(cap);
++    }
++    if let Some(cap) = lowmem::source_cache_cap() {
++        filmcraft_media::cache::set_max_budget(cap);
++    }
++    set_info("lowMemory", json!(lowmem::on()));
+ 
+     // Media kept in OPFS by earlier sessions come back under their paths (recovery).
+     let restored = if !in_host_mode && opfs::available() && !query_flag("fresh") { recovery::restore_media().await } else { 0 };
+@@ -310,6 +335,19 @@ pub async fn start(canvas_id: String, asset_base: Option<String>) -> Result<(),
+                 if let Some(t) = toast {
+                     app.status(t);
+                 }
++                // Tablets render the monitors at reduced size: a 4K sequence composited at full
++                // size takes 132 MB per float picture, far more than the screen shows.
++                if let Some((paused, playing)) = lowmem::monitor_resolution() {
++                    for view in [&mut app.ui.program, &mut app.ui.source] {
++                        view.paused_res = paused;
++                        view.res = playing;
++                    }
++                }
++                // A failed GPU allocation (tablets run out of graphics memory long before desktops)
++                // is reported instead of ending the app: wgpu's default handler panics.
++                if let Some(rs) = &cc.wgpu_render_state {
++                    rs.device.on_uncaptured_error(Arc::new(|e: eframe::wgpu::Error| log::error!("graphics error (the app keeps running): {e}")));
++                }
+                 let backend = cc.wgpu_render_state.as_ref().map(|rs| rs.adapter.get_info().backend);
+                 set_info("backend", json!(backend.map(|b| format!("{b:?}"))));
+                 // The GPU compositor needs float render targets everywhere: WebGPU only (WebGL2
+@@ -329,7 +367,7 @@ pub async fn start(canvas_id: String, asset_base: Option<String>) -> Result<(),
+                 }
+                 set_info("audio", json!(audio.is_some()));
+                 set_info("restoredMedia", json!(restored));
+-                Ok(Box::new(WebApp { app, audio, autosave: recovery::Autosave::default(), host: host_for_app, saves, intake }))
++                Ok(Box::new(WebApp { app, audio, autosave: recovery::Autosave::default(), host: host_for_app, saves, intake, textures_counted: None }))
+             }),
+         )
+         .await;
+diff --git a/apps/filmcraft-web/src/lowmem.rs b/apps/filmcraft-web/src/lowmem.rs
+new file mode 100644
+index 0000000..afde9a5
+--- /dev/null
++++ b/apps/filmcraft-web/src/lowmem.rs
+@@ -0,0 +1,87 @@
++//! Low-memory mode for tablets (iPad Safari / home-screen app).
++//!
++//! iPadOS ends a Safari tab or home-screen app well before the device's RAM is used up (an iPad
++//! from 2020 has 3 to 6 GB). The desktop-sized caches (a 1 GiB decoded-frame pool, a 384 MiB
++//! chunk cache for media files and 40 decoded WebCodecs frames per source) would get the page
++//! killed with a 1080p timeline. On a touch device running WebKit, or with `?lowmem`, the caches
++//! are made smaller. `?fullmem` turns the mode off.
++
++use std::cell::OnceCell;
++
++thread_local! {
++    static ON: OnceCell<bool> = const { OnceCell::new() };
++}
++
++fn detect() -> bool {
++    let flag = |name: &str| {
++        web_sys::window().and_then(|w| w.location().search().ok()).and_then(|s| web_sys::UrlSearchParams::new_with_str(&s).ok()).is_some_and(|p| p.has(name))
++    };
++    if flag("fullmem") {
++        return false;
++    }
++    if flag("lowmem") {
++        return true;
++    }
++    let Some(nav) = web_sys::window().map(|w| w.navigator()) else { return false };
++    let ua = nav.user_agent().unwrap_or_default();
++    // iPadOS Safari reports itself as a Mac; a Mac has no touch points.
++    let apple_touch = (ua.contains("iPad") || ua.contains("iPhone") || ua.contains("Macintosh")) && nav.max_touch_points() > 1;
++    let android_tablet = ua.contains("Android");
++    apple_touch || android_tablet
++}
++
++/// Whether the smaller caches are in use.
++pub fn on() -> bool {
++    ON.with(|c| *c.get_or_init(detect))
++}
++
++/// Bytes of 1 MiB media chunks kept in memory.
++pub fn chunk_cache_budget() -> usize {
++    if on() { 128 << 20 } else { 384 << 20 }
++}
++
++/// Decoded WebCodecs frames kept per source.
++pub fn webcodecs_cache_frames() -> usize {
++    if on() { 12 } else { 40 }
++}
++
++/// Decoded-frame pool for FilmCraft's own decoders (the smallest the codecs crate accepts).
++pub fn frame_budget() -> Option<usize> {
++    on().then_some(256 << 20)
++}
++
++/// Rendered-frame cache of the monitors and thumbnails (the desktop default is 768 MiB).
++pub fn frame_server_cap() -> Option<usize> {
++    on().then_some(128 << 20)
++}
++
++/// Frames kept per generator, nested sequence, still or animation (desktop: 256 MiB to 1 GiB each).
++pub fn source_cache_cap() -> Option<usize> {
++    on().then_some(32 << 20)
++}
++
++/// Bytes of decoded WebCodecs frames kept per source (one 4K picture is about 12 to 33 MB).
++pub fn webcodecs_cache_bytes() -> usize {
++    if on() { 64 << 20 } else { usize::MAX }
++}
++
++/// Browser video decoders kept open at once (each holds picture buffers in graphics memory).
++pub fn webcodecs_sessions() -> Option<usize> {
++    on().then_some(2)
++}
++
++/// Longest side kept of a decoded video picture (larger ones are reduced on tablets).
++pub fn max_picture_side() -> Option<u32> {
++    on().then_some(1280)
++}
++
++/// Samples in flight per decoder (each comes out as a full-size picture to copy).
++pub fn webcodecs_queue() -> Option<u32> {
++    on().then_some(8)
++}
++
++/// Paused and playback resolution of the monitors on tablets (desktop: Full and 1/2).
++pub fn monitor_resolution() -> Option<(filmcraft_ui_egui::state::PlaybackRes, filmcraft_ui_egui::state::PlaybackRes)> {
++    use filmcraft_ui_egui::state::PlaybackRes;
++    on().then_some((PlaybackRes::Half, PlaybackRes::Quarter))
++}
+diff --git a/apps/filmcraft-web/src/opfs.rs b/apps/filmcraft-web/src/opfs.rs
+index 616bfbb..b6ab7bc 100644
+--- a/apps/filmcraft-web/src/opfs.rs
++++ b/apps/filmcraft-web/src/opfs.rs
+@@ -57,12 +57,32 @@ async fn file_handle(rel: &str, create: bool) -> Result<FileSystemFileHandle, Js
+ 
+ async fn write_now(rel: &str, data: &[u8]) -> Result<(), JsValue> {
+     let fh = file_handle(rel, true).await?;
++    if !has_writable(&fh) {
++        let parts = js_sys::Array::of1(&js_sys::Uint8Array::from(data));
++        return write_in_worker(rel, &web_sys::Blob::new_with_u8_array_sequence(&parts)?).await;
++    }
+     let w: web_sys::FileSystemWritableFileStream = JsFuture::from(fh.create_writable()).await?.dyn_into()?;
+     JsFuture::from(w.write_with_u8_array(data)?).await?;
+     JsFuture::from(w.close()).await?;
+     Ok(())
+ }
+ 
++/// Whether the browser writes OPFS files from the page (`createWritable`; Safari only from 26).
++fn has_writable(fh: &FileSystemFileHandle) -> bool {
++    js_sys::Reflect::get(fh, &"createWritable".into()).is_ok_and(|f| f.is_function())
++}
++
++/// Older Safari writes OPFS files only from a worker, with a sync access handle: the page's
++/// `filmcraftOpfsWrite(path, blob)` copies the Blob there in pieces.
++async fn write_in_worker(rel: &str, blob: &web_sys::Blob) -> Result<(), JsValue> {
++    let w = web_sys::window().ok_or("no window")?;
++    let f = js_sys::Reflect::get(&w, &"filmcraftOpfsWrite".into())?
++        .dyn_into::<js_sys::Function>()
++        .map_err(|_| JsValue::from_str("this browser cannot write OPFS files"))?;
++    let p = f.call2(&JsValue::NULL, &JsValue::from_str(rel), blob)?.dyn_into::<js_sys::Promise>()?;
++    JsFuture::from(p).await.map(|_| ())
++}
++
+ /// Queue a write of `data` to `rel` (relative to the OPFS root).
+ pub fn write(rel: String, data: Vec<u8>) {
+     write_then(rel, data, None);
+@@ -136,6 +156,9 @@ pub async fn remove(rel: &str) {
+ /// Copy a Blob into OPFS (streamed by the browser, never through wasm memory).
+ pub async fn store_blob(rel: &str, blob: &web_sys::Blob) -> Result<(), JsValue> {
+     let fh = file_handle(rel, true).await?;
++    if !has_writable(&fh) {
++        return write_in_worker(rel, blob).await;
++    }
+     let w: web_sys::FileSystemWritableFileStream = JsFuture::from(fh.create_writable()).await?.dyn_into()?;
+     JsFuture::from(w.write_with_blob(blob)?).await?;
+     JsFuture::from(w.close()).await?;
+diff --git a/apps/filmcraft-web/src/webcodecs.rs b/apps/filmcraft-web/src/webcodecs.rs
+index 3f91f50..fe30595 100644
+--- a/apps/filmcraft-web/src/webcodecs.rs
++++ b/apps/filmcraft-web/src/webcodecs.rs
+@@ -46,12 +46,12 @@ struct Transfers {
+     native_ms: f64,
+     canvas_ms: f64,
+     reasons: BTreeMap<&'static str, u64>,
++    /// `VideoFrame.format` of the pictures the browser handed over (diagnostics).
++    formats: BTreeMap<String, u64>,
+ }
+ 
+ /// Samples fed past the wanted one (decoders hold pictures for reordering).
+ const LOOKAHEAD: usize = 8;
+-/// Decoded frames kept per source.
+-const CACHE_FRAMES: usize = 40;
+ /// Chunks allowed in the decoder's queue before feeding pauses.
+ const MAX_QUEUE: u32 = 24;
+ /// A session that delivered nothing for this long may be restarted by another request.
+@@ -74,6 +74,8 @@ thread_local! {
+     /// Codec families the browser decodes ("avc", "hevc", "vp9", "av1").
+     static SUPPORTED: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
+     static SESSIONS: RefCell<HashMap<u32, Session>> = RefCell::new(HashMap::new());
++    /// When each source last drove its session (tablets close the least recently used ones).
++    static SESSION_USE: RefCell<HashMap<u32, f64>> = RefCell::new(HashMap::new());
+     static NEXT_ID: Cell<u32> = const { Cell::new(1) };
+     static CANVAS: RefCell<Option<(web_sys::OffscreenCanvas, web_sys::OffscreenCanvasRenderingContext2d)>> = const { RefCell::new(None) };
+     static DECODED: Cell<u64> = const { Cell::new(0) };
+@@ -207,7 +209,7 @@ pub fn stats() -> serde_json::Value {
+     });
+     let transfers = TRANSFERS.with(|s| {
+         let s = s.borrow();
+-        json!({"nativeFrames":s.native,"canvasFrames":s.canvas,"closedFrames":s.closed,"staleFrames":s.stale,"nativeBytes":s.bytes,"nativeMs":s.native_ms,"canvasMs":s.canvas_ms,"canvasReasons":s.reasons})
++        json!({"nativeFrames":s.native,"canvasFrames":s.canvas,"closedFrames":s.closed,"staleFrames":s.stale,"nativeBytes":s.bytes,"nativeMs":s.native_ms,"canvasMs":s.canvas_ms,"canvasReasons":s.reasons,"formats":s.formats})
+     });
+     json!({"sources": SOURCES.with(Cell::get), "framesDecoded": DECODED.with(Cell::get), "fallbacks": FALLBACKS.with(Cell::get), "sessions": sessions,"transfers":transfers})
+ }
+@@ -304,6 +306,8 @@ struct Session {
+     errored: Rc<Cell<bool>>,
+     /// The frame (pts) this session was started for, and when it last delivered anything.
+     target: i64,
++    /// The presentation time last asked of the session (shared with the output callback).
++    wanted: Rc<Cell<i64>>,
+     last_output: Rc<Cell<f64>>,
+     /// Highest presentation time output since the session (re)started.
+     out_max: Rc<Cell<i64>>,
+@@ -316,8 +320,11 @@ struct Session {
+ 
+ /// Draw a WebCodecs `VideoFrame` and read it back as RGBA.
+ fn to_rgba(frame: &JsValue) -> Option<VideoFrame> {
+-    let w = get(frame, "displayWidth").as_f64()? as u32;
+-    let h = get(frame, "displayHeight").as_f64()? as u32;
++    let (fw, fh) = (get(frame, "displayWidth").as_f64()? as u32, get(frame, "displayHeight").as_f64()? as u32);
++    // Formats read this way (10-bit HDR HEVC from iPhones, among others) are drawn at the reduced
++    // size on tablets, so the full 4K RGBA picture never has to be read back.
++    let n = crate::lowmem::max_picture_side().map_or(1, |max| fw.max(fh).div_ceil(max).max(1));
++    let (w, h) = ((fw / n).max(1), (fh / n).max(1));
+     CANVAS.with(|c| {
+         let mut c = c.borrow_mut();
+         if c.is_none() {
+@@ -346,6 +353,16 @@ fn to_rgba(frame: &JsValue) -> Option<VideoFrame> {
+     })
+ }
+ 
++/// Tablets keep at most HD of each picture: the monitor shows it smaller anyway, and a 4K picture
++/// is four times the memory in every cache it passes through. The renderer scales by the picture's
++/// own size, so a reduced picture fills the clip as the full one does.
++fn reduce(f: VideoFrame) -> VideoFrame {
++    match crate::lowmem::max_picture_side() {
++        Some(max) if f.width.max(f.height) > max => f.box_decimated(f.width.max(f.height).div_ceil(max) as usize).unwrap_or(f),
++        _ => f,
++    }
++}
++
+ impl Session {
+     fn new(cfg: &Config) -> Result<Session, JsValue> {
+         let vd = ctor("VideoDecoder").ok_or("no VideoDecoder")?;
+@@ -357,16 +374,21 @@ impl Session {
+         let generation = Rc::new(Cell::new(0u64));
+         let alive = Rc::new(Cell::new(true));
+         let (o, lo, om) = (out.clone(), last_output.clone(), out_max.clone());
++        let wanted = Rc::new(Cell::new(i64::MIN));
+         let (copies, epoch, active, config, errors) = (copying.clone(), generation.clone(), alive.clone(), cfg.clone(), errored.clone());
++        let asked = wanted.clone();
+         let on_output = Closure::<dyn FnMut(JsValue)>::new(move |frame: JsValue| {
+             let ts = get(&frame, "timestamp").as_f64().unwrap_or(0.0) as i64;
++            let format = get(&frame, "format").as_string().unwrap_or_else(|| "none".into());
++            TRANSFERS.with(|t| *t.borrow_mut().formats.entry(format).or_default() += 1);
+             let expected = epoch.get();
+             let (o, lo, om, copies, epoch, active, config, errors) =
+                 (o.clone(), lo.clone(), om.clone(), copies.clone(), epoch.clone(), active.clone(), config.clone(), errors.clone());
++            let want = asked.clone();
+             copies.set(copies.get().saturating_add(1));
+             wasm_bindgen_futures::spawn_local(async move {
+                 let begin = now_ms();
+-                let converted = match pixels::read(&frame, &config).await {
++                let converted = match pixels::read(&frame, &config).await.map(|(f, bytes)| (reduce(f), bytes)) {
+                     Ok((f, bytes)) => {
+                         TRANSFERS.with(|s| {
+                             let mut s = s.borrow_mut();
+@@ -405,7 +427,18 @@ impl Session {
+                     return;
+                 }
+                 if let Some(f) = converted {
+-                    o.borrow_mut().push((ts, f));
++                    let mut out = o.borrow_mut();
++                    out.push((ts, f));
++                    // A seek decodes the whole run from the key frame: on tablets, of the pictures
++                    // before the one last asked for only the latest waits (it is the one shown
++                    // there); the ones at and after it all stay.
++                    if crate::lowmem::on() {
++                        let wanted = want.get();
++                        if let Some(latest) = out.iter().map(|(t, _)| *t).filter(|t| *t <= wanted).max() {
++                            out.retain(|(t, _)| *t >= latest);
++                        }
++                    }
++                    drop(out);
+                     om.set(om.get().max(ts));
+                     DECODED.with(|c| c.set(c.get().saturating_add(1)));
+                 } else {
+@@ -431,6 +464,7 @@ impl Session {
+             flushing: Rc::new(Cell::new(false)),
+             errored,
+             target: i64::MIN,
++            wanted,
+             last_output,
+             out_max,
+             out,
+@@ -456,6 +490,11 @@ impl Session {
+         call(&self.decoder, "configure", &[&obj(&pairs)]).map(|_| ())
+     }
+ 
++    /// Nothing in flight and nothing still owed: closing it loses no work another request waits for.
++    fn idle(&self) -> bool {
++        self.copying.get() == 0 && self.queue() == 0 && !self.flushing.get() && (self.target == i64::MIN || self.out_max.get() >= self.target)
++    }
++
+     fn queue(&self) -> u32 {
+         get(&self.decoder, "decodeQueueSize").as_f64().unwrap_or(0.0) as u32
+     }
+@@ -499,6 +538,30 @@ impl WcSource {
+         let n = t.samples.len();
+         SESSIONS.with(|ss| {
+             let mut ss = ss.borrow_mut();
++            SESSION_USE.with(|u| u.borrow_mut().insert(self.id, now_ms()));
++            // Each open decoder holds picture buffers in graphics memory, and every imported clip
++            // gets one for its thumbnail. On tablets only a few stay open: the least recently
++            // used idle one is closed (and reopened when its clip is shown again).
++            if let Some(limit) = crate::lowmem::webcodecs_sessions()
++                && !ss.contains_key(&self.id)
++            {
++                while ss.len() >= limit {
++                    let oldest = SESSION_USE.with(|u| {
++                        let u = u.borrow();
++                        ss.iter()
++                            .filter(|(_, s)| s.idle())
++                            .map(|(id, _)| (*id, u.get(id).copied().unwrap_or(0.0)))
++                            .min_by(|a, b| a.1.total_cmp(&b.1))
++                            .map(|(id, _)| id)
++                    });
++                    match oldest {
++                        Some(id) => {
++                            ss.remove(&id);
++                        }
++                        None => return Drive::Waiting,
++                    }
++                }
++            }
+             let s = match ss.entry(self.id) {
+                 std::collections::hash_map::Entry::Occupied(o) => o.into_mut(),
+                 std::collections::hash_map::Entry::Vacant(v) => match Session::new(&self.config) {
+@@ -512,6 +575,7 @@ impl WcSource {
+             if s.errored.get() {
+                 return Drive::Failed;
+             }
++            s.wanted.set(want);
+             if s.flushing.get() {
+                 return Drive::Waiting;
+             }
+@@ -547,7 +611,8 @@ impl WcSource {
+                 s.target = want;
+             }
+             let upto = (i + LOOKAHEAD).min(n - 1);
+-            while s.next <= upto && s.queue().saturating_add(s.copying.get()) < MAX_QUEUE {
++            let max_queue = crate::lowmem::webcodecs_queue().unwrap_or(MAX_QUEUE);
++            while s.next <= upto && s.queue().saturating_add(s.copying.get()) < max_queue {
+                 let smp = &t.samples[s.next];
+                 // the sample table is the file's claim: check it against the bytes that exist first
+                 let size = match sample_len(smp.offset, smp.size, self.reader.len()) {
+@@ -604,7 +669,10 @@ impl WcSource {
+             let f = if self.config.rotation != 0 { f.rotated(self.config.rotation) } else { f };
+             c.frames.insert(pts, Arc::new(f));
+         }
+-        while c.frames.len() > CACHE_FRAMES {
++        let max_bytes = crate::lowmem::webcodecs_cache_bytes();
++        while c.frames.len() > crate::lowmem::webcodecs_cache_frames()
++            || (c.frames.len() > 1 && c.frames.values().map(|f| f.byte_size()).sum::<usize>() > max_bytes)
++        {
+             let Some(far) = c.frames.keys().copied().max_by_key(|p| (p - want).abs()) else { break };
+             c.frames.remove(&far);
+         }
+@@ -626,6 +694,11 @@ impl Drop for WcSource {
+                 ss.remove(&self.id);
+             }
+         });
++        SESSION_USE.with(|u| {
++            if let Ok(mut u) = u.try_borrow_mut() {
++                u.remove(&self.id);
++            }
++        });
+     }
+ }
+ 
+diff --git a/apps/filmcraft-web/src/webcodecs/pixels.rs b/apps/filmcraft-web/src/webcodecs/pixels.rs
+index dc99e77..b99ee94 100644
+--- a/apps/filmcraft-web/src/webcodecs/pixels.rs
++++ b/apps/filmcraft-web/src/webcodecs/pixels.rs
+@@ -1,5 +1,6 @@
+ //! Browser planes -> core frames; no color conversion or chroma reconstruction here.
+ 
++use std::cell::RefCell;
+ use std::sync::Arc;
+ 
+ use filmcraft_color::{ColorInfo, Matrix, Primaries, Range, Transfer};
+@@ -77,6 +78,46 @@ fn plane(raw: &js_sys::Uint8Array, layout: &JsValue, width: u32, height: u32) ->
+ }
+ 
+ /// Copy native 8-bit YUV planes; unsupported formats/geometry return a counted Canvas fallback reason.
++/// Copy targets kept for the next picture.
++const KEPT_BUFFERS: usize = 4;
++
++thread_local! {
++    static BUFFERS: RefCell<Vec<js_sys::Uint8Array>> = const { RefCell::new(Vec::new()) };
++}
++
++/// The JavaScript buffer a picture is copied into (12 MB for 4K), used again for the next one: a new
++/// one each time piles up hundreds of megabytes outside wasm memory until the browser collects
++/// them, and iPadOS ends the page first.
++struct CopyBuffer(js_sys::Uint8Array);
++
++impl CopyBuffer {
++    fn take(bytes: u32) -> Result<Self, &'static str> {
++        let kept = BUFFERS.with(|b| {
++            let mut b = b.borrow_mut();
++            // another picture size: those buffers are of no more use
++            b.retain(|a| a.length() == bytes);
++            b.pop()
++        });
++        if let Some(a) = kept {
++            return Ok(Self(a));
++        }
++        let array: js_sys::Function = get(&js_sys::global(), "Uint8Array").dyn_into().map_err(|_| "allocation")?;
++        js_sys::Reflect::construct(&array, &js_sys::Array::of1(&bytes.into())).and_then(|v| v.dyn_into()).map(Self).map_err(|_| "allocation")
++    }
++}
++
++impl Drop for CopyBuffer {
++    fn drop(&mut self) {
++        BUFFERS.with(|b| {
++            if let Ok(mut b) = b.try_borrow_mut()
++                && b.len() < KEPT_BUFFERS
++            {
++                b.push(self.0.clone());
++            }
++        });
++    }
++}
++
+ pub(super) async fn read(frame: &JsValue, cfg: &Config) -> Result<(VideoFrame, u32), &'static str> {
+     let format = get(frame, "format").as_string().ok_or("format")?;
+     let (chroma, alpha, interleaved) = match format.as_str() {
+@@ -103,9 +144,8 @@ pub(super) async fn read(frame: &JsValue, cfg: &Config) -> Result<(VideoFrame, u
+     let options = obj(&[("rect", rect)]);
+     let bytes =
+         integer(call(frame, "allocationSize", &[&options]).map_err(|_| "allocation")?).filter(|n| *n > 0 && *n <= MAX_COPY_BYTES).ok_or("allocation")?;
+-    let array: js_sys::Function = get(&js_sys::global(), "Uint8Array").dyn_into().map_err(|_| "allocation")?;
+-    let raw: js_sys::Uint8Array =
+-        js_sys::Reflect::construct(&array, &js_sys::Array::of1(&bytes.into())).and_then(|v| v.dyn_into()).map_err(|_| "allocation")?;
++    let buffer = CopyBuffer::take(bytes)?;
++    let raw = &buffer.0;
+     let promise = call(frame, "copyTo", &[raw.as_ref(), &options]).map_err(|_| "copy")?.dyn_into::<js_sys::Promise>().map_err(|_| "copy")?;
+     let layout = js_sys::Array::from(&JsFuture::from(promise).await.map_err(|_| "copy")?);
+     let count = if interleaved {
+@@ -120,9 +160,9 @@ pub(super) async fn read(frame: &JsValue, cfg: &Config) -> Result<(VideoFrame, u
+     }
+     let (sx, sy) = chroma.shifts();
+     let (cw, ch) = (w.div_ceil(1 << sx), h.div_ceil(1 << sy));
+-    let y = plane(&raw, &layout.get(0), w, h)?;
++    let y = plane(raw, &layout.get(0), w, h)?;
+     let (u, v) = if interleaved {
+-        let uv = plane(&raw, &layout.get(1), cw.checked_mul(2).ok_or("allocation")?, ch)?;
++        let uv = plane(raw, &layout.get(1), cw.checked_mul(2).ok_or("allocation")?, ch)?;
+         let pairs = uv.as_chunks::<2>().0;
+         let (mut u, mut v) = (Vec::new(), Vec::new());
+         u.try_reserve_exact(pairs.len()).map_err(|_| "memory")?;
+@@ -131,9 +171,9 @@ pub(super) async fn read(frame: &JsValue, cfg: &Config) -> Result<(VideoFrame, u
+         v.extend(pairs.iter().map(|p| p[1]));
+         (u, v)
+     } else {
+-        (plane(&raw, &layout.get(1), cw, ch)?, plane(&raw, &layout.get(2), cw, ch)?)
++        (plane(raw, &layout.get(1), cw, ch)?, plane(raw, &layout.get(2), cw, ch)?)
+     };
+-    let alpha = if alpha { Some(Arc::new(plane(&raw, &layout.get(3), w, h)?)) } else { None };
++    let alpha = if alpha { Some(Arc::new(plane(raw, &layout.get(3), w, h)?)) } else { None };
+     Ok((
+         VideoFrame {
+             width: w,
+diff --git a/apps/filmcraft-web/web/index.html b/apps/filmcraft-web/web/index.html
+index 088de3d..d278963 100644
+--- a/apps/filmcraft-web/web/index.html
++++ b/apps/filmcraft-web/web/index.html
+@@ -2,13 +2,38 @@
+ <html lang="en">
+ <head>
+   <meta charset="utf-8">
+-  <meta name="viewport" content="width=device-width, initial-scale=1">
++  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
++  <meta name="apple-mobile-web-app-capable" content="yes">
++  <meta name="mobile-web-app-capable" content="yes">
++  <meta name="apple-mobile-web-app-title" content="FilmCraft">
++  <meta name="apple-mobile-web-app-status-bar-style" content="black">
++  <meta name="theme-color" content="#1b1c1f">
++  <link rel="apple-touch-icon" href="apple-touch-icon.png">
++  <link rel="manifest" href="manifest.webmanifest">
+   <meta name="color-scheme" content="dark">
+   <title>FilmCraft</title>
+   <link rel="icon" href="favicon.png" type="image/png">
+   <style>
+-    html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1c1f; }
+-    canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
++    html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1c1f; overscroll-behavior: none; }
++    /* Tablets: the app handles every touch itself (no page zoom, scrolling, text selection or callouts). */
++    body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
++    canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
++    #savebar {
++      position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
++      display: none; gap: 10px; align-items: center; padding: 10px 12px 10px 16px; border-radius: 12px; z-index: 20;
++      background: #2c2d32; color: #e6e6e8; font: 15px/1.3 system-ui, sans-serif; box-shadow: 0 6px 24px rgba(0,0,0,.5);
++      max-width: calc(100vw - 32px);
++    }
++    #savebar.on { display: flex; }
++    #savebar .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40ch; }
++    #savebar button { font: inherit; padding: 9px 14px; border: 0; border-radius: 8px; background: #3b6fe0; color: #fff; }
++    #savebar button.sec { background: #44464d; }
++    #photos {
++      position: absolute; right: 10px; bottom: max(2px, env(safe-area-inset-bottom)); z-index: 15; display: none;
++      font: 600 13px/1 system-ui, sans-serif; padding: 4px 12px; height: 20px; border: 0; border-radius: 10px;
++      background: #3b6fe0; color: #fff;
++    }
++    #photos.on { display: block; }
+     #loading {
+       position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px;
+       align-items: center; justify-content: center; color: #c9c9cc;
+@@ -29,6 +54,14 @@
+ </head>
+ <body>
+   <canvas id="filmcraft_canvas"></canvas>
++  <button id="photos" type="button" aria-label="Bilder und Videos aus der Fotos-App importieren">＋ Fotos</button>
++  <input id="photos-input" type="file" accept="image/jpeg,image/png,image/gif,video/*" multiple hidden>
++  <div id="savebar" role="dialog" aria-label="Datei sichern">
++    <span class="name" id="savebar-name"></span>
++    <button id="savebar-share" type="button">In Dateien sichern…</button>
++    <button id="savebar-dl" type="button" class="sec">Laden</button>
++    <button id="savebar-close" type="button" class="sec" aria-label="Schließen">✕</button>
++  </div>
+   <div id="loading"><img src="favicon.png" alt=""><div id="status">Loading FilmCraft…</div></div>
+   <div id="fatal" role="alertdialog" aria-labelledby="fatal-title">
+     <div class="box">
+@@ -64,6 +97,140 @@
+     addEventListener("error", (ev) => { if (window.filmcraftLoad.readyMs && isFatal(ev.error || ev.message)) window.filmcraftFatal(ev.error || ev.message); });
+     addEventListener("unhandledrejection", (ev) => { if (window.filmcraftLoad.readyMs && isFatal(ev.reason)) window.filmcraftFatal(ev.reason); });
+   </script>
++  <script>
++    // iPad / iPhone: the app's downloads (Save, Save As, exports) are issued from a frame callback,
++    // not from the tap itself, and iPadOS often drops those, above all in a home-screen app.
++    // Keep each file and offer it in a bar instead: "In Dateien sichern…" opens the share sheet
++    // (Save to Files, AirDrop…), "Laden" uses Safari's download list. Both run inside the tap.
++    (() => {
++      const appleTouch = /iPad|iPhone|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
++      window.filmcraftTablet = appleTouch;
++      // Pinch gestures belong to the app (timeline zoom), not to Safari's page zoom.
++      for (const t of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(t, (e) => e.preventDefault(), { passive: false });
++      if (!appleTouch) return;
++      const queue = [];
++      const bar = document.getElementById("savebar");
++      const label = document.getElementById("savebar-name");
++      const show = () => {
++        if (!queue.length) { bar.classList.remove("on"); return; }
++        label.textContent = queue[0].name + (queue.length > 1 ? "  (+" + (queue.length - 1) + ")" : "");
++        bar.classList.add("on");
++      };
++      const next = () => { queue.shift(); show(); };
++      const nativeClick = HTMLAnchorElement.prototype.click;
++      HTMLAnchorElement.prototype.click = function () {
++        if (this.download && this.href.startsWith("blob:")) {
++          const name = this.download;
++          fetch(this.href).then((r) => r.blob()).then((blob) => {
++            queue.push({ name, blob });
++            show();
++          }).catch(() => nativeClick.call(this));
++          return;
++        }
++        return nativeClick.call(this);
++      };
++      document.getElementById("savebar-share").onclick = async () => {
++        const item = queue[0];
++        if (!item) return;
++        const file = new File([item.blob], item.name, { type: item.blob.type || "application/octet-stream" });
++        if (navigator.canShare && navigator.canShare({ files: [file] })) {
++          try { await navigator.share({ files: [file] }); next(); } catch (e) { if (e && e.name !== "AbortError") alert("Teilen fehlgeschlagen: " + e); }
++        } else {
++          document.getElementById("savebar-dl").click();
++        }
++      };
++      document.getElementById("savebar-dl").onclick = () => {
++        const item = queue[0];
++        if (!item) return;
++        const a = document.createElement("a");
++        a.href = URL.createObjectURL(item.blob);
++        a.download = item.name;
++        document.body.appendChild(a);
++        nativeClick.call(a);
++        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
++        next();
++      };
++      document.getElementById("savebar-close").onclick = next;
++      // "＋ Fotos": FilmCraft's own Import picker filters by file extension, and iPadOS then offers
++      // only the Files app. Asking for image and video types brings up the photo library too.
++      const photos = document.getElementById("photos");
++      const photosInput = document.getElementById("photos-input");
++      const photosLabel = (t, ms) => { photos.textContent = t; if (ms) setTimeout(() => { photos.textContent = "＋ Fotos"; }, ms); };
++      const waitReady = setInterval(() => { if (window.filmcraftLoad.readyMs && window.filmcraft) { clearInterval(waitReady); photos.classList.add("on"); } }, 500);
++      photos.onclick = () => photosInput.click();
++      photosInput.onchange = async () => {
++        const files = Array.from(photosInput.files || []);
++        photosInput.value = "";
++        if (!files.length) return;
++        photosLabel("Importiere " + files.length + " …");
++        try {
++          const r = await window.filmcraft.importFiles(files);
++          const errors = (r && r.errors) || [];
++          const done = files.length - errors.length;
++          photosLabel(errors.length ? "⚠ " + done + " von " + files.length : "✓ " + done + " importiert", 3000);
++          if (errors.length) alert("Nicht importiert:\n" + errors.join("\n"));
++        } catch (e) {
++          photosLabel("⚠ Fehler", 3000);
++          alert("Import fehlgeschlagen: " + e);
++        }
++      };
++      // iPadOS takes the graphics context away when graphics memory runs out: the picture goes
++      // black for good. Say so and start again (the project is kept in the browser every few seconds).
++      document.getElementById("filmcraft_canvas").addEventListener("webglcontextlost", () => {
++        const note = document.createElement("div");
++        note.style.cssText = "position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#1b1c20;color:#eee;font:16px -apple-system,sans-serif;z-index:20;text-align:center;padding:24px";
++        note.textContent = "Der Grafikspeicher des iPads ist voll. FilmCraft startet neu, deine Änderungen bleiben erhalten …";
++        document.body.appendChild(note);
++        setTimeout(() => location.reload(), 2500);
++      });
++    })();
++    // Safari before 26 writes OPFS files only from a worker (no createWritable on the page): the
++    // app hands its recovery snapshot and the imported media to this one, which copies each Blob
++    // in 8 MB pieces through a sync access handle, one file after the other.
++    if (navigator.storage && navigator.storage.getDirectory && !("createWritable" in (self.FileSystemFileHandle?.prototype || {}))) {
++      const src = `
++        const write = async ({ path, blob }) => {
++          let h;
++          try {
++            let dir = await navigator.storage.getDirectory();
++            const parts = path.split("/").filter(Boolean);
++            const name = parts.pop();
++            for (const p of parts) dir = await dir.getDirectoryHandle(p, { create: true });
++            h = await (await dir.getFileHandle(name, { create: true })).createSyncAccessHandle();
++            h.truncate(0);
++            const step = 8 << 20;
++            for (let at = 0; at < blob.size; at += step) h.write(new Uint8Array(await blob.slice(at, at + step).arrayBuffer()), { at });
++            h.flush();
++            h.close();
++            return { ok: true };
++          } catch (e) {
++            try { if (h) h.close(); } catch (_) {}
++            return { ok: false, error: String((e && e.message) || e) };
++          }
++        };
++        let chain = Promise.resolve();
++        self.onmessage = (e) => { chain = chain.then(() => write(e.data)).then((r) => self.postMessage({ id: e.data.id, ...r })); };`;
++      const worker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
++      const waiting = new Map();
++      let nextId = 0;
++      worker.onmessage = (e) => {
++        const w = waiting.get(e.data.id);
++        waiting.delete(e.data.id);
++        if (w) e.data.ok ? w.resolve() : w.reject(new Error(e.data.error));
++      };
++      window.filmcraftOpfsWrite = (path, blob) => new Promise((resolve, reject) => {
++        const id = nextId++;
++        waiting.set(id, { resolve, reject });
++        worker.postMessage({ id, path, blob });
++      });
++    }
++    // Ask the browser to keep the stored project and media (Safari may otherwise clear them).
++    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
++    // Offline use: cache the app after the first visit (needs https:// or localhost).
++    if ("serviceWorker" in navigator && window.isSecureContext && !new URLSearchParams(location.search).has("host")) {
++      addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch((e) => console.warn("service worker:", e)));
++    }
++  </script>
+   <script type="module">
+     // `__FC_BUILD__` is replaced by `cargo xtask web` with a hash of the build: the glue and the
+     // wasm are cached as immutable, so their URLs must change with every build.
+@@ -71,12 +238,79 @@
+     const v = build.startsWith("__") ? "" : "?v=" + build;
+     const t0 = performance.now();
+     const params = new URLSearchParams(location.search);
++    // Tablets start with an empty project: the generated demo footage needs more memory than
++    // iPadOS gives a page. `?demo` opens it anyway.
++    if (window.filmcraftTablet && !params.has("demo") && !params.has("empty") && !params.has("host")) {
++      params.set("empty", "");
++      history.replaceState(null, "", location.pathname + "?" + params.toString().replace(/=(&|$)/g, "$1") + location.hash);
++    }
++    // Tablets: iPadOS ends a page that takes too much memory and reloads it, and the recovered
++    // project could end it again on every start. A run that ends on screen, without `pagehide`, within
++    // two minutes of starting counts as a crash; after two in a row the next start skips the recovered
++    // project (the media stay stored) and offers it back. The last state seen is shown after a crash.
++    const RUN = "filmcraft-run";
++    let run = {};
++    try { run = JSON.parse(localStorage.getItem(RUN) || "{}"); } catch (_) {}
++    const crashedBefore = window.filmcraftTablet && run.running;
++    const crashes = crashedBefore && Date.now() - run.started < 120000 ? (run.crashes || 0) + 1 : 0;
++    const safeStart = crashes >= 2 && !params.has("norecover");
++    if (safeStart) {
++      params.set("norecover", "");
++      history.replaceState(null, "", location.pathname + "?" + params.toString().replace(/=(&|$)/g, "$1") + location.hash);
++    }
++    const saveRun = (r) => { try { localStorage.setItem(RUN, JSON.stringify(r)); } catch (_) {} };
++    const state = { running: true, started: Date.now(), crashes: safeStart ? 0 : crashes, last: run.last || "" };
++    if (window.filmcraftTablet) {
++      saveRun(state);
++      addEventListener("pagehide", () => { state.running = false; saveRun({ ...state, crashes: 0 }); });
++      // In the background iPadOS ends pages without any event, and so does closing Safari from the
++      // app switcher: neither is a crash, so a run only counts while it is on screen.
++      document.addEventListener("visibilitychange", () => { state.running = !document.hidden; saveRun(state); });
++      setTimeout(() => { state.crashes = 0; saveRun(state); }, 120000);
++    }
++    if (crashedBefore) {
++      const bar = document.createElement("div");
++      bar.style.cssText = "position:fixed;left:8px;right:8px;bottom:56px;z-index:12;background:#2a2c33;color:#eee;font:13px -apple-system,sans-serif;padding:10px 12px;border-radius:10px;box-shadow:0 2px 12px #0008";
++      const msg = document.createElement("div");
++      msg.textContent = (safeStart
++        ? "FilmCraft wurde zweimal kurz nach dem Start unerwartet beendet. Diesmal ist das gesicherte Projekt nicht geöffnet; deine Clips sind weiter gespeichert. "
++        : "FilmCraft wurde beim letzten Mal unerwartet beendet. ") + "Zuletzt: " + (run.last || "–");
++      bar.appendChild(msg);
++      const row = document.createElement("div");
++      row.style.cssText = "margin-top:8px;display:flex;gap:8px";
++      if (safeStart) {
++        const again = document.createElement("button");
++        again.textContent = "Gesichertes Projekt öffnen";
++        again.onclick = () => { saveRun({ running: false, crashes: 0, last: run.last }); params.delete("norecover"); location.replace(location.pathname + "?" + params.toString().replace(/=(&|$)/g, "$1")); };
++        row.appendChild(again);
++      }
++      const close = document.createElement("button");
++      close.textContent = "Schließen";
++      close.onclick = () => bar.remove();
++      row.appendChild(close);
++      bar.appendChild(row);
++      document.body.appendChild(bar);
++    }
+     try {
+       const { default: init, start } = await import("./filmcraft_web.js" + v);
+-      await init({ module_or_path: new URL("filmcraft_web_bg.wasm" + v, location.href) });
++      const wasm = await init({ module_or_path: new URL("filmcraft_web_bg.wasm" + v, location.href) });
+       window.filmcraftLoad.wasmMs = performance.now() - t0;
+       await start("filmcraft_canvas");
+       window.filmcraftLoad.readyMs = performance.now() - t0;
++      if (window.filmcraftTablet) {
++        setInterval(() => {
++          try {
++            const i = window.filmcraft.info();
++            const w = i.webcodecsStats || {};
++            const t = w.transfers || {};
++            const formats = Object.entries(t.formats || {}).map(([k, n]) => k + "×" + n).join(" ");
++            state.last = new Date().toLocaleTimeString() + " · Speicher " + Math.round(wasm.memory.buffer.byteLength / 1048576) + " MB · Texturen " +
++              Math.round(((i.textures && i.textures.bytes) || 0) / 1048576) + " MB · Decoder " + ((w.sessions || []).length) + " · direkt " + (t.nativeFrames || 0) +
++              " / Zeichenfläche " + (t.canvasFrames || 0) + " · Formate " + (formats || "–");
++            saveRun(state);
++          } catch (_) {}
++        }, 2000);
++      }
+     } catch (e) {
+       const text = String(e && e.stack || e);
+       window.filmcraftLoad.error = String(e);
+diff --git a/apps/filmcraft-web/web/manifest.webmanifest b/apps/filmcraft-web/web/manifest.webmanifest
+new file mode 100644
+index 0000000..1292c33
+--- /dev/null
++++ b/apps/filmcraft-web/web/manifest.webmanifest
+@@ -0,0 +1,17 @@
++{
++  "name": "FilmCraft",
++  "short_name": "FilmCraft",
++  "description": "Videoschnitt im Browser – läuft lokal, Medien bleiben auf dem Gerät",
++  "start_url": "./",
++  "scope": "./",
++  "display": "fullscreen",
++  "display_override": ["fullscreen", "standalone"],
++  "orientation": "landscape",
++  "background_color": "#1b1c1f",
++  "theme_color": "#1b1c1f",
++  "icons": [
++    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
++    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
++    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
++  ]
++}
+diff --git a/apps/filmcraft-web/web/sw.js b/apps/filmcraft-web/web/sw.js
+new file mode 100644
+index 0000000..764e285
+--- /dev/null
++++ b/apps/filmcraft-web/web/sw.js
+@@ -0,0 +1,88 @@
++// FilmCraft offline service worker (iPad home-screen app).
++//
++// After the first visit everything the app needs is in the Cache Storage, so it opens without a
++// network connection. Media and projects never pass through here: they are read from the files
++// the user picks, and saves go to the device.
++//
++// - index.html: network first (so an updated build is picked up), cache when offline.
++// - everything else from this origin: cache first. The glue and the wasm carry `?v=<build>` in
++//   their URL, so a new build gets new cache entries; older versions of the same file are pruned.
++
++const CACHE = "filmcraft-app-v1";
++const STATIC = ["audio-worklet.js", "favicon.png", "manifest.webmanifest", "apple-touch-icon.png", "icon-192.png", "icon-512.png"];
++
++function scoped(path) {
++  return new URL(path, self.registration.scope).href;
++}
++
++async function precache() {
++  const cache = await caches.open(CACHE);
++  const page = await fetch(scoped("./"), { cache: "no-cache" });
++  if (!page.ok) return;
++  const html = await page.clone().text();
++  await cache.put(scoped("./"), page);
++  const m = html.match(/const build = "([0-9a-f]+)"/);
++  const v = m ? "?v=" + m[1] : "";
++  const urls = ["filmcraft_web.js" + v, "filmcraft_web_bg.wasm" + v, ...STATIC].map(scoped);
++  await Promise.all(urls.map(async (u) => {
++    try {
++      const r = await fetch(u, { cache: "no-cache" });
++      if (r.ok) await cache.put(u, r);
++    } catch (_) { /* fetched on first use instead */ }
++  }));
++}
++
++self.addEventListener("install", (ev) => {
++  ev.waitUntil(precache().catch(() => {}).then(() => self.skipWaiting()));
++});
++
++self.addEventListener("activate", (ev) => {
++  ev.waitUntil((async () => {
++    for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
++    await self.clients.claim();
++  })());
++});
++
++async function prune(cache, url) {
++  const u = new URL(url);
++  if (!u.search) return;
++  for (const req of await cache.keys()) {
++    const o = new URL(req.url);
++    if (o.pathname === u.pathname && o.search !== u.search) await cache.delete(req);
++  }
++}
++
++self.addEventListener("fetch", (ev) => {
++  const req = ev.request;
++  if (req.method !== "GET") return;
++  const url = new URL(req.url);
++  if (url.origin !== self.location.origin) return;
++  const isPage = req.mode === "navigate" || url.pathname.endsWith("/index.html") || url.href === self.registration.scope;
++  if (isPage) {
++    ev.respondWith((async () => {
++      const cache = await caches.open(CACHE);
++      try {
++        const ctrl = new AbortController();
++        const t = setTimeout(() => ctrl.abort(), 4000);
++        const r = await fetch(req, { signal: ctrl.signal, cache: "no-cache" });
++        clearTimeout(t);
++        if (r.ok) await cache.put(scoped("./"), r.clone());
++        return r;
++      } catch (_) {
++        return (await cache.match(scoped("./"))) || Response.error();
++      }
++    })());
++    return;
++  }
++  ev.respondWith((async () => {
++    const cache = await caches.open(CACHE);
++    const hit = await cache.match(req);
++    if (hit) return hit;
++    const r = await fetch(req);
++    if (r.ok && r.type === "basic") {
++      await cache.put(req, r.clone());
++      prune(cache, req.url);
++    }
++    return r;
++  })());
++});
+diff --git a/apps/filmcraft/Cargo.toml b/apps/filmcraft/Cargo.toml
+index c12946f..14402d0 100644
+--- a/apps/filmcraft/Cargo.toml
++++ b/apps/filmcraft/Cargo.toml
+@@ -21,7 +21,7 @@ neural-voices = ["filmcraft-engine/neural-voices"]
+ 
+ [dependencies]
+ # Agents in the open window: the agent link and the ArtCraft Launcher's switch (`automation-agents`).
+-craft = { workspace = true, features = ["ui-app", "automation", "automation-agents", "control-protocol", "dialogs", "gpu-startup", "platform-clipboard-system", "font-catalog", "update", "nightly"] }
++craft = { workspace = true, features = ["ui-app", "automation", "automation-agents", "control-protocol", "dialogs", "gpu-startup", "platform-clipboard", "font-catalog", "update", "nightly"] }
+ filmcraft-engine = { workspace = true }
+ filmcraft-export = { workspace = true }
+ # The durable no-follow session record (nightly_session.rs).
+@@ -35,7 +35,7 @@ filmcraft-platform = { workspace = true }
+ # process_identity.rs's identity error; the workspace's own thiserror.
+ thiserror = { workspace = true }
+ egui = { workspace = true }
+-eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit", "clipboard", "wayland", "x11"] }
++eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit", "clipboard"] }
+ serde_json = { workspace = true }
+ log = { workspace = true }
+ rfd = { workspace = true }
+@@ -46,6 +46,19 @@ chrono = { workspace = true, features = ["clock"] }
+ # Wait for the opt-in NVDEC Vulkan adapter before creating the window.
+ pollster = "1"
+ 
++[target.'cfg(not(target_os = "ios"))'.dependencies]
++# arboard knows no iPadOS.
++craft = { workspace = true, features = ["platform-clipboard-system"] }
++
++[target.'cfg(not(target_vendor = "apple"))'.dependencies]
++# Not for iPadOS, where the Wayland crates do not compile.
++eframe = { workspace = true, features = ["wayland", "x11"] }
++
++[target.'cfg(target_os = "ios")'.dependencies]
++filmcraft-ipad-host = { path = "../../ipad/native/host" }
++filmcraft-media = { workspace = true }
++filmcraft-codecs = { workspace = true }
++
+ [target.'cfg(target_os = "macos")'.dependencies]
+ # Files opened from Finder, and the Dock's Quit, arrive as Apple events.
+ craft = { workspace = true, features = ["platform-apple-events"] }
+diff --git a/apps/filmcraft/src/main.rs b/apps/filmcraft/src/main.rs
+index 119be51..a907e78 100644
+--- a/apps/filmcraft/src/main.rs
++++ b/apps/filmcraft/src/main.rs
+@@ -218,6 +218,8 @@ fn reject_nightly_cli_overrides(nightly: bool, launch: &Launch) {
+ }
+ 
+ fn main() -> eframe::Result {
++    #[cfg(target_os = "ios")]
++    filmcraft_ipad_host::prepare();
+     let Some(arguments) = prepare_launch() else { return Ok(()) };
+     let nightly = launch_profile::current().is_nightly();
+     // Windows: the update helper is a copy of this program started with `--finish-update`. A
+@@ -576,7 +578,11 @@ fn app_creator(
+             craft::dialogs::service::FileService::new(craft::host::Wake::new(move || wake.request_repaint()));
+         let services = filmcraft_ui_egui::framework::HostServices {
+             files: Arc::new(files_service),
++            #[cfg(not(target_os = "ios"))]
+             clipboard: craft::platform::clipboard::Clipboard::new(craft::platform::clipboard::SystemClipboard::new()),
++            // Copy and paste inside FilmCraft only: the system clipboard has no iPadOS backend yet.
++            #[cfg(target_os = "ios")]
++            clipboard: craft::platform::clipboard::Clipboard::new(craft::platform::clipboard::MemoryClipboard::default()),
+         };
+         filmcraft_ui_egui::framework::install(&cc.egui_ctx, filmcraft_ui_egui::os_window::app_id(), services, frame_decision())
+             .map_err(|error| format!("the UI runtime could not be installed: {error}"))?;
+@@ -851,9 +857,21 @@ fn register_gpu_frame_renderer() {
+ fn register_hardware_decoders() -> filmcraft_platform::Availability {
+     let hardware = filmcraft_platform::register();
+     log::info!("hardware decoding: {hardware:?}");
++    #[cfg(target_os = "ios")]
++    limit_caches();
+     hardware
+ }
+ 
++/// iPadOS ends an app at about half the memory of the iPad (3 GB of the 6 GB in a 2020 iPad Pro)
++/// and has no swap, so the caches made for desktops stay well below that.
++#[cfg(target_os = "ios")]
++fn limit_caches() {
++    const MIB: usize = 1024 * 1024;
++    filmcraft_codecs::set_frame_budget(512 * MIB);
++    filmcraft_media::cache::set_max_budget(256 * MIB);
++    filmcraft_ui_egui::frames::set_cache_cap(384 * MIB);
++}
++
+ /// Local UTC offset at a unix time (auto-save file names and recovery times use local time).
+ fn local_offset(unix: i64) -> i32 {
+     chrono::Local.timestamp_opt(unix, 0).single().map(|d| d.offset().local_minus_utc()).unwrap_or(0)
+diff --git a/crates/media/src/cache.rs b/crates/media/src/cache.rs
+index 1485784..315559d 100644
+--- a/crates/media/src/cache.rs
++++ b/crates/media/src/cache.rs
+@@ -2,10 +2,21 @@
+ 
+ use std::collections::HashMap;
+ use std::hash::Hash;
++use std::sync::atomic::{AtomicUsize, Ordering};
+ use std::sync::{Arc, Mutex};
+ 
+ use filmcraft_frame::VideoFrame;
+ 
++/// Upper bound for every cache's budget (generators, nested sequences, stills, animations). The
++/// web build lowers it on tablets: each source has its own cache, so desktop budgets add up to
++/// more memory than iPadOS gives a page.
++static MAX_BUDGET: AtomicUsize = AtomicUsize::new(usize::MAX);
++
++/// Cap each [`FrameCache`]'s budget at `bytes`, existing caches included.
++pub fn set_max_budget(bytes: usize) {
++    MAX_BUDGET.store(bytes, Ordering::Relaxed);
++}
++
+ struct Entry {
+     frame: Arc<VideoFrame>,
+     bytes: usize,
+@@ -57,11 +68,12 @@ impl<K: Eq + Hash + Clone> FrameCache<K> {
+             g.bytes -= old.bytes;
+         }
+         g.bytes += bytes;
+-        if g.bytes > self.budget {
++        let budget = self.budget.min(MAX_BUDGET.load(Ordering::Relaxed));
++        if g.bytes > budget {
+             // Evict oldest entries until under 90% of budget.
+             let mut v: Vec<(u64, K, usize)> = g.map.iter().map(|(k, e)| (e.stamp, k.clone(), e.bytes)).collect();
+             v.sort_unstable_by_key(|x| x.0);
+-            let target = self.budget * 9 / 10;
++            let target = budget * 9 / 10;
+             for (_, k, b) in v {
+                 if g.bytes <= target {
+                     break;
+@@ -101,7 +113,7 @@ impl<K: Eq + Hash + Clone> FrameCache<K> {
+     }
+ 
+     pub fn budget(&self) -> usize {
+-        self.budget
++        self.budget.min(MAX_BUDGET.load(Ordering::Relaxed))
+     }
+ 
+     pub fn retain(&self, mut keep: impl FnMut(&K) -> bool) {
+diff --git a/crates/platform/Cargo.toml b/crates/platform/Cargo.toml
+index 4f34afd..cbbaa24 100644
+--- a/crates/platform/Cargo.toml
++++ b/crates/platform/Cargo.toml
+@@ -33,7 +33,7 @@ filmcraft-isobmff = { workspace = true }
+ filmcraft-time = { workspace = true }
+ log = { workspace = true }
+ 
+-[target.'cfg(target_os = "macos")'.dependencies]
++[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+ # pthread_set_qos_class_self_np for background job threads (thread_priority; MIT OR Apache-2.0,
+ # already in the lockfile)
+ libc = "0.2"
+@@ -43,7 +43,6 @@ objc2-core-video = "0.3.2"
+ objc2-video-toolbox = "0.3.2"
+ # display_color: tag the window's Metal layer with the colour space FilmCraft draws in
+ objc2 = "0.6"
+-objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSWindow", "NSView", "NSColorSpace", "objc2-quartz-core", "objc2-core-graphics"] }
+ objc2-quartz-core = { version = "0.3.2", default-features = false, features = ["std", "CALayer", "CAMetalLayer", "objc2-core-graphics"] }
+ objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["std", "CGColorSpace"] }
+ 
+@@ -87,3 +86,6 @@ filmcraft-render = { workspace = true }
+ 
+ [target.'cfg(all(target_os = "linux", target_pointer_width = "64"))'.dev-dependencies]
+ pollster = "1"
++
++[target.'cfg(target_os = "macos")'.dependencies]
++objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSWindow", "NSView", "NSColorSpace", "objc2-quartz-core", "objc2-core-graphics"] }
+diff --git a/crates/platform/src/lib.rs b/crates/platform/src/lib.rs
+index 0796c10..3a6112d 100644
+--- a/crates/platform/src/lib.rs
++++ b/crates/platform/src/lib.rs
+@@ -44,7 +44,7 @@ pub mod display_color;
+ #[cfg(target_os = "linux")]
+ #[allow(unsafe_code)]
+ mod driver_order;
+-#[cfg(target_os = "macos")]
++#[cfg(any(target_os = "macos", target_os = "ios"))]
+ pub mod hardware_encode;
+ pub mod hybrid;
+ #[cfg(target_os = "windows")]
+@@ -56,15 +56,15 @@ pub mod nvdec;
+ pub mod nvenc;
+ #[cfg(any(target_os = "windows", all(target_os = "linux", target_pointer_width = "64")))]
+ pub mod qsv;
+-#[cfg(target_os = "macos")]
++#[cfg(any(target_os = "macos", target_os = "ios"))]
+ #[allow(unsafe_code)]
+ pub mod thread_priority;
+ #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+ pub mod vaapi;
+-#[cfg(target_os = "macos")]
++#[cfg(any(target_os = "macos", target_os = "ios"))]
+ #[allow(unsafe_code)]
+ pub mod videotoolbox;
+-#[cfg(target_os = "macos")]
++#[cfg(any(target_os = "macos", target_os = "ios"))]
+ #[allow(unsafe_code)]
+ pub mod videotoolbox_encode;
+ 
+@@ -98,7 +98,7 @@ pub fn register() -> Availability {
+     {
+         filmcraft_export::register_encoder(nvenc::export::factory);
+     }
+-    #[cfg(target_os = "macos")]
++    #[cfg(any(target_os = "macos", target_os = "ios"))]
+     {
+         filmcraft_codecs::register_video_decoder(videotoolbox_factory);
+         filmcraft_export::register_encoder(hardware_encode::videotoolbox_encoder_factory);
+@@ -199,7 +199,7 @@ pub fn register() -> Availability {
+         }
+         available
+     }
+-    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
++    #[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "windows", target_os = "linux")))]
+     {
+         Availability::Unavailable("no hardware video decoder for this system yet")
+     }
+@@ -207,7 +207,7 @@ pub fn register() -> Availability {
+ 
+ /// Whether [`register`] has put a hardware decoder factory in front of our decoders.
+ pub fn registered() -> bool {
+-    #[cfg(target_os = "macos")]
++    #[cfg(any(target_os = "macos", target_os = "ios"))]
+     {
+         filmcraft_codecs::video_decoder_registered(videotoolbox_factory)
+     }
+@@ -223,7 +223,7 @@ pub fn registered() -> bool {
+         }
+         filmcraft_codecs::video_decoder_registered(vaapi_factory)
+     }
+-    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
++    #[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "windows", target_os = "linux")))]
+     {
+         false
+     }
+@@ -233,7 +233,7 @@ pub fn registered() -> bool {
+ /// decoding setting says): diagnostics and tests. For VP9 this is the codec-level probe and
+ /// layout check: its session is made at the first key frame (see [`videotoolbox::VtDecoder::new`]).
+ pub fn hardware_decoder_for(entry: &filmcraft_isobmff::SampleEntry) -> bool {
+-    #[cfg(target_os = "macos")]
++    #[cfg(any(target_os = "macos", target_os = "ios"))]
+     {
+         filmcraft_codecs::hw::NalStreamInfo::from_entry(entry)
+             .and_then(|r| r.ok())
+@@ -267,7 +267,7 @@ pub fn hardware_decoder_for(entry: &filmcraft_isobmff::SampleEntry) -> bool {
+             vaapi::VaDecoder::new(info).is_ok()
+         })
+     }
+-    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
++    #[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "windows", target_os = "linux")))]
+     {
+         let _ = entry;
+         false
+@@ -276,7 +276,7 @@ pub fn hardware_decoder_for(entry: &filmcraft_isobmff::SampleEntry) -> bool {
+ 
+ /// The VideoToolbox factory: a [`HybridDecoder`] around [`videotoolbox::VtDecoder`] for `avcC` /
+ /// `hvcC` / `vpcC` / `av1C` streams VideoToolbox can decode in hardware, `None` otherwise.
+-#[cfg(target_os = "macos")]
++#[cfg(any(target_os = "macos", target_os = "ios"))]
+ pub fn videotoolbox_factory(entry: &filmcraft_isobmff::SampleEntry) -> Option<filmcraft_codecs::Result<Box<dyn filmcraft_codecs::VideoDecoder>>> {
+     if !filmcraft_codecs::hw::hardware_decoding() {
+         return None;
+diff --git a/crates/ui-egui/src/frames.rs b/crates/ui-egui/src/frames.rs
+index 3716595..6ae34fe 100644
+--- a/crates/ui-egui/src/frames.rs
++++ b/crates/ui-egui/src/frames.rs
+@@ -397,6 +397,15 @@ impl GpuPlan {
+ }
+ 
+ /// Finished plans, bounded by count and bytes (oldest use evicted first).
++/// Upper bound for the rendered-frame cache, whatever Settings ▸ Memory asks for. The web build
++/// lowers it on tablets, where the page is ended long before the desktop budget is reached.
++static CACHE_CAP: AtomicUsize = AtomicUsize::new(usize::MAX);
++
++/// Cap the rendered-frame cache of every frame server at `bytes` (call before the app starts).
++pub fn set_cache_cap(bytes: usize) {
++    CACHE_CAP.store(bytes, Ordering::Relaxed);
++}
++
+ #[derive(Default)]
+ struct PlanCache {
+     map: HashMap<FrameKey, (Arc<GpuPlan>, u64, usize)>,
+@@ -799,10 +808,11 @@ impl FrameServer {
+         thumbnail_wait(&self.shared)
+     }
+ 
+-    /// Settings ▸ Memory ▸ frame cache budget (bytes); evicts down to it right away.
++    /// Settings ▸ Memory ▸ frame cache budget (bytes); evicts down to it right away. Never more
++    /// than [`set_cache_cap`] allows (tablets).
+     pub fn set_cache_budget(&self, bytes: usize) {
+         let mut c = self.shared.done.lock().unwrap_or_else(PoisonError::into_inner);
+-        c.budget = bytes.max(16 << 20);
++        c.budget = bytes.min(CACHE_CAP.load(Ordering::Relaxed)).max(16 << 20);
+         if c.bytes > c.budget
+             && let Some((k, v)) = c.map.iter().next().map(|(k, (v, _))| (*k, v.clone()))
+         {
+@@ -824,7 +834,14 @@ impl FrameServer {
+         let shared = Arc::new(Shared {
+             queue: Mutex::new(VecDeque::new()),
+             cv: Condvar::new(),
+-            done: Mutex::new(Cache { map: HashMap::new(), bytes: 0, budget: 768 << 20, clock: 0, on_screen: VecDeque::new(), playing: VecDeque::new() }),
++            done: Mutex::new(Cache {
++                map: HashMap::new(),
++                bytes: 0,
++                budget: (768 << 20).min(CACHE_CAP.load(Ordering::Relaxed)),
++                clock: 0,
++                on_screen: VecDeque::new(),
++                playing: VecDeque::new(),
++            }),
+             plans: Mutex::new(PlanCache::default()),
+             in_flight: Mutex::new(Vec::new()),
+             profiling: AtomicBool::new(false),
+diff --git a/ipad/native/app/Info.plist b/ipad/native/app/Info.plist
+new file mode 100644
+index 0000000..4228475
+--- /dev/null
++++ b/ipad/native/app/Info.plist
+@@ -0,0 +1,34 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
++<plist version="1.0">
++<dict>
++  <key>CFBundleDevelopmentRegion</key><string>de</string>
++  <key>CFBundleDisplayName</key><string>FilmCraft</string>
++  <key>CFBundleName</key><string>FilmCraft</string>
++  <key>CFBundleExecutable</key><string>filmcraft</string>
++  <key>CFBundleIdentifier</key><string>local.filmcraft.ipad</string>
++  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
++  <key>CFBundlePackageType</key><string>APPL</string>
++  <key>CFBundleShortVersionString</key><string>__VERSION__</string>
++  <key>CFBundleVersion</key><string>__BUILD__</string>
++  <key>CFBundleSupportedPlatforms</key><array><string>__PLATFORM__</string></array>
++  <key>CFBundleIcons~ipad</key>
++  <dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>AppIcon76x76</string><string>AppIcon83.5x83.5</string></array></dict></dict>
++  <key>LSRequiresIPhoneOS</key><true/>
++  <key>MinimumOSVersion</key><string>16.0</string>
++  <key>UIDeviceFamily</key><array><integer>2</integer></array>
++  <key>UIRequiredDeviceCapabilities</key><array><string>arm64</string><string>metal</string></array>
++  <key>UILaunchScreen</key><dict/>
++  <key>UIRequiresFullScreen</key><true/>
++  <key>UISupportedInterfaceOrientations~ipad</key>
++  <array>
++    <string>UIInterfaceOrientationLandscapeLeft</string>
++    <string>UIInterfaceOrientationLandscapeRight</string>
++    <string>UIInterfaceOrientationPortrait</string>
++    <string>UIInterfaceOrientationPortraitUpsideDown</string>
++  </array>
++  <key>UIFileSharingEnabled</key><true/>
++  <key>LSSupportsOpeningDocumentsInPlace</key><true/>
++  <key>NSMicrophoneUsageDescription</key><string>Für Sprachaufnahmen direkt in FilmCraft.</string>
++</dict>
++</plist>
+diff --git a/ipad/native/arboard/Cargo.toml b/ipad/native/arboard/Cargo.toml
+new file mode 100644
+index 0000000..8d9f487
+--- /dev/null
++++ b/ipad/native/arboard/Cargo.toml
+@@ -0,0 +1,15 @@
++[package]
++name = "arboard"
++version = "3.7.0"
++edition = "2024"
++description = "Empty arboard for the iPad build: arboard takes iPadOS for a Wayland desktop, and egui uses none of it there"
++license = "MIT OR Apache-2.0"
++
++[features]
++default = []
++core-graphics = []
++image = []
++image-data = []
++wayland-data-control = []
++windows-sys = []
++wl-clipboard-rs = []
+diff --git a/ipad/native/arboard/src/lib.rs b/ipad/native/arboard/src/lib.rs
+new file mode 100644
+index 0000000..ec46837
+--- /dev/null
++++ b/ipad/native/arboard/src/lib.rs
+@@ -0,0 +1 @@
++//! Nothing: egui leaves the system clipboard out on iPadOS.
+diff --git a/ipad/native/display-info/Cargo.toml b/ipad/native/display-info/Cargo.toml
+new file mode 100644
+index 0000000..fca7e44
+--- /dev/null
++++ b/ipad/native/display-info/Cargo.toml
+@@ -0,0 +1,8 @@
++[package]
++name = "display-info"
++version = "0.5.10"
++edition = "2024"
++description = "display-info for the iPad build: the crate knows no iPadOS, which has the one screen"
++license = "Apache-2.0"
++
++[dependencies]
+diff --git a/ipad/native/display-info/src/lib.rs b/ipad/native/display-info/src/lib.rs
+new file mode 100644
+index 0000000..6aa94dc
+--- /dev/null
++++ b/ipad/native/display-info/src/lib.rs
+@@ -0,0 +1,16 @@
++//! `display-info` for iPadOS: full screen on another display is not offered, so there are none to list.
++pub struct DisplayInfo {
++    pub name: String,
++    pub friendly_name: String,
++    pub width: u32,
++    pub height: u32,
++    pub x: i32,
++    pub y: i32,
++    pub is_primary: bool,
++}
++
++impl DisplayInfo {
++    pub fn all() -> Result<Vec<DisplayInfo>, std::io::Error> {
++        Ok(Vec::new())
++    }
++}
+diff --git a/ipad/native/host/Cargo.toml b/ipad/native/host/Cargo.toml
+new file mode 100644
+index 0000000..2da97a2
+--- /dev/null
++++ b/ipad/native/host/Cargo.toml
+@@ -0,0 +1,10 @@
++[package]
++name = "filmcraft-ipad-host"
++version = "0.1.0"
++edition = "2024"
++description = "What FilmCraft needs from iPadOS before it starts"
++license = "MIT OR Apache-2.0"
++
++[target.'cfg(target_os = "ios")'.dependencies]
++objc2 = "0.6.4"
++objc2-foundation = { version = "0.3.2", features = ["NSError", "NSString"] }
+diff --git a/ipad/native/host/src/lib.rs b/ipad/native/host/src/lib.rs
+new file mode 100644
+index 0000000..d48143e
+--- /dev/null
++++ b/ipad/native/host/src/lib.rs
+@@ -0,0 +1,49 @@
++//! What FilmCraft needs from iPadOS before it starts.
++#![cfg(target_os = "ios")]
++
++use std::path::PathBuf;
++
++use objc2::msg_send;
++use objc2::runtime::{AnyClass, AnyObject};
++use objc2_foundation::{NSError, NSString};
++
++#[link(name = "AVFAudio", kind = "framework")]
++unsafe extern "C" {}
++
++/// Call first in `main`, before any other thread runs.
++pub fn prepare() {
++    folders();
++    sound();
++}
++
++/// An app may only write inside a few folders of its container, and FilmCraft's Linux defaults
++/// (`~/.local/share` and the like) are not among them: settings, caches and rescued projects go to
++/// `Library`, which iPadOS keeps and backs up. Projects and clips are in `Documents`, see `rfd`.
++fn folders() {
++    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else { return };
++    let support = home.join("Library/Application Support");
++    for (name, folder) in
++        [("XDG_DATA_HOME", support.clone()), ("XDG_CONFIG_HOME", support.clone()), ("XDG_STATE_HOME", support), ("XDG_CACHE_HOME", home.join("Library/Caches"))]
++    {
++        if let Err(e) = std::fs::create_dir_all(&folder) {
++            eprintln!("{}: {e}", folder.display());
++        }
++        // SAFETY: at the start of `main`; no other thread reads the environment yet.
++        unsafe { std::env::set_var(name, folder) };
++    }
++}
++
++/// Plays sound with the ring switch off too, as video apps do.
++fn sound() {
++    let Some(class) = AnyClass::get(c"AVAudioSession") else { return };
++    let category = NSString::from_str("AVAudioSessionCategoryPlayback");
++    // SAFETY: `+ (AVAudioSession *)sharedInstance` and `- (BOOL)setCategory:(NSString *)category
++    // error:(NSError **)outError`; a nil error pointer is allowed.
++    let set: bool = unsafe {
++        let session: *mut AnyObject = msg_send![class, sharedInstance];
++        !session.is_null() && msg_send![session, setCategory: &*category, error: std::ptr::null_mut::<*mut NSError>()]
++    };
++    if !set {
++        eprintln!("the audio session was not set");
++    }
++}
+diff --git a/ipad/native/rfd/Cargo.toml b/ipad/native/rfd/Cargo.toml
+new file mode 100644
+index 0000000..ff67563
+--- /dev/null
++++ b/ipad/native/rfd/Cargo.toml
+@@ -0,0 +1,25 @@
++[package]
++name = "rfd"
++version = "0.17.2"
++edition = "2024"
++description = "rfd's API for the iPad build (rfd has no iPadOS backend)"
++license = "MIT OR Apache-2.0"
++
++[features]
++default = []
++xdg-portal = []
++wayland = []
++async-std = []
++tokio = []
++file-handle-inner = []
++
++[dependencies]
++raw-window-handle = "0.6"
++
++[target.'cfg(target_os = "ios")'.dependencies]
++block2 = "0.6.2"
++dispatch2 = "0.3"
++objc2 = "0.6.4"
++objc2-foundation = { version = "0.3.2", features = ["NSArray", "NSError", "NSFileCoordinator", "NSItemProvider", "NSProgress", "NSString", "NSURL", "block2"] }
++objc2-ui-kit = { version = "0.3.2", features = ["UIAlertController", "UIApplication", "UIControl", "UIDocumentPickerViewController", "UIResponder", "UITextField", "UIView", "UIViewController", "UIWindow", "block2", "objc2-uniform-type-identifiers"] }
++objc2-uniform-type-identifiers = "0.3.2"
+diff --git a/ipad/native/rfd/src/answer.rs b/ipad/native/rfd/src/answer.rs
+new file mode 100644
+index 0000000..d369854
+--- /dev/null
++++ b/ipad/native/rfd/src/answer.rs
+@@ -0,0 +1,56 @@
++//! One answer, given on the main thread or a system queue and awaited on another.
++use std::future::Future;
++use std::pin::Pin;
++use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
++use std::task::{Context, Poll, Waker};
++
++struct State<T> {
++    value: Option<T>,
++    closed: bool,
++    waker: Option<Waker>,
++}
++
++fn lock<T>(state: &Mutex<State<T>>) -> MutexGuard<'_, State<T>> {
++    state.lock().unwrap_or_else(PoisonError::into_inner)
++}
++
++/// Dropped without an answer, it answers `None`: a dialog that went away was cancelled.
++pub struct Sender<T>(Arc<Mutex<State<T>>>);
++pub struct Receiver<T>(Arc<Mutex<State<T>>>);
++
++pub fn channel<T>() -> (Sender<T>, Receiver<T>) {
++    let state = Arc::new(Mutex::new(State { value: None, closed: false, waker: None }));
++    (Sender(state.clone()), Receiver(state))
++}
++
++impl<T> Sender<T> {
++    pub fn send(self, value: T) {
++        lock(&self.0).value = Some(value);
++    }
++}
++
++impl<T> Drop for Sender<T> {
++    fn drop(&mut self) {
++        let waker = {
++            let mut state = lock(&self.0);
++            state.closed = true;
++            state.waker.take()
++        };
++        if let Some(waker) = waker {
++            waker.wake();
++        }
++    }
++}
++
++impl<T> Future for Receiver<T> {
++    type Output = Option<T>;
++
++    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<T>> {
++        let mut state = lock(&self.0);
++        if state.closed {
++            return Poll::Ready(state.value.take());
++        }
++        state.waker = Some(cx.waker().clone());
++        Poll::Pending
++    }
++}
+diff --git a/ipad/native/rfd/src/ios.rs b/ipad/native/rfd/src/ios.rs
+new file mode 100644
+index 0000000..98d4d73
+--- /dev/null
++++ b/ipad/native/rfd/src/ios.rs
+@@ -0,0 +1,413 @@
++//! The pickers of iPadOS: Photos, Files, a name to save under, and message boxes.
++//!
++//! All of it is asked for on the main thread, where the app's frame runs. Files are copied on
++//! other threads, in the original format (Photos converts nothing), so large clips neither go
++//! through memory nor hold up the window.
++use std::cell::{Cell, RefCell};
++use std::fs;
++use std::path::{Path, PathBuf};
++use std::ptr::NonNull;
++use std::rc::Rc;
++use std::sync::{Arc, Mutex, PoisonError};
++
++use block2::RcBlock;
++use dispatch2::DispatchQueue;
++use objc2::rc::{Retained, Weak};
++use objc2::runtime::{AnyClass, AnyObject, NSObject, NSObjectProtocol, ProtocolObject};
++use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
++use objc2_foundation::{NSArray, NSError, NSFileCoordinator, NSFileCoordinatorReadingOptions, NSItemProvider, NSString, NSURL};
++use objc2_ui_kit::{
++    UIAlertAction, UIAlertActionStyle, UIAlertController, UIAlertControllerStyle, UIApplication, UIDocumentPickerDelegate, UIDocumentPickerViewController,
++    UITextField, UIViewController,
++};
++use objc2_uniform_type_identifiers::UTType;
++
++use crate::answer::{Receiver, Sender, channel};
++use crate::{Answer, AsyncFileDialog};
++
++#[link(name = "PhotosUI", kind = "framework")]
++unsafe extern "C" {}
++
++/// Clips and pictures; projects and exports go next to it.
++const MEDIA_FOLDER: &str = "Medien";
++
++/// FilmCraft's folder in the Files app.
++fn documents() -> Option<PathBuf> {
++    let folder = PathBuf::from(std::env::var_os("HOME")?).join("Documents");
++    fs::create_dir_all(&folder).ok()?;
++    Some(folder)
++}
++
++pub fn folder() -> Option<PathBuf> {
++    documents()
++}
++
++/// Where FilmCraft can keep using `file`: itself when it is in FilmCraft's folder already, a copy
++/// there otherwise. A clip of the same name and size is the same clip and is not copied twice.
++fn keep(file: &Path) -> std::io::Result<PathBuf> {
++    let documents = documents().ok_or(std::io::ErrorKind::NotFound)?;
++    if let (Ok(real), Ok(root)) = (file.canonicalize(), documents.canonicalize())
++        && let Ok(inside) = real.strip_prefix(&root)
++    {
++        return Ok(documents.join(inside));
++    }
++    let extension = file.extension().unwrap_or_default().to_string_lossy().into_owned();
++    let folder = if extension.eq_ignore_ascii_case("fcproj") { documents } else { documents.join(MEDIA_FOLDER) };
++    fs::create_dir_all(&folder)?;
++    let size = fs::metadata(file)?.len();
++    let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
++    let mut number = 1;
++    loop {
++        let name = if number == 1 { stem.clone() } else { format!("{stem} {number}") };
++        let to = folder.join(if extension.is_empty() { name } else { format!("{name}.{extension}") });
++        match fs::metadata(&to) {
++            Ok(there) if there.len() == size => return Ok(to),
++            Ok(_) => number += 1,
++            Err(_) => {
++                // Under another name until it is whole: iPadOS may end the app meanwhile.
++                let part = to.with_extension("teil");
++                fs::copy(file, &part)?;
++                fs::rename(&part, &to)?;
++                return Ok(to);
++            }
++        }
++    }
++}
++
++/// The view controller on top, which is the one that can show another.
++fn top(mtm: MainThreadMarker) -> Option<Retained<UIViewController>> {
++    let app = UIApplication::sharedApplication(mtm);
++    #[allow(deprecated)] // the app has the one scene
++    let windows = app.windows();
++    let window = windows.iter().find(|w| w.isKeyWindow()).or_else(|| windows.firstObject())?;
++    let mut top = window.rootViewController()?;
++    while let Some(next) = top.presentedViewController().filter(|c| !c.isBeingDismissed()) {
++        top = next;
++    }
++    Some(top)
++}
++
++fn show(controller: &UIViewController, mtm: MainThreadMarker) {
++    if let Some(top) = top(mtm) {
++        top.presentViewController_animated_completion(controller, true, None);
++    }
++}
++
++/// An alert with `buttons`, and a text field holding `text` when given; `pressed` gets the button's
++/// number and the field's text.
++fn alert(
++    mtm: MainThreadMarker,
++    title: &str,
++    message: &str,
++    buttons: &[(&str, UIAlertActionStyle)],
++    text: Option<&str>,
++    pressed: impl Fn(usize, String) + 'static,
++) {
++    let controller = UIAlertController::alertControllerWithTitle_message_preferredStyle(
++        Some(&NSString::from_str(title)),
++        Some(&NSString::from_str(message)),
++        UIAlertControllerStyle::Alert,
++        mtm,
++    );
++    if let Some(text) = text {
++        let text = NSString::from_str(text);
++        let fill = RcBlock::new(move |field: NonNull<UITextField>| {
++            // SAFETY: UIKit hands over the field it has just made, on the main thread.
++            unsafe { field.as_ref() }.setText(Some(&text));
++        });
++        controller.addTextFieldWithConfigurationHandler(Some(&fill));
++    }
++    let pressed = Rc::new(pressed);
++    // Weak: the alert owns its buttons, and they own these closures.
++    let field: Weak<UITextField> = controller.textFields().and_then(|f| f.firstObject()).map_or_else(Weak::default, |f| Weak::from_retained(&f));
++    let field = Rc::new(field);
++    for (i, (label, style)) in buttons.iter().enumerate() {
++        let (pressed, field) = (pressed.clone(), field.clone());
++        let handler = RcBlock::new(move |_: NonNull<UIAlertAction>| {
++            let text = field.load().and_then(|f| f.text()).map(|t| t.to_string()).unwrap_or_default();
++            pressed(i, text);
++        });
++        controller.addAction(&UIAlertAction::actionWithTitle_style_handler(Some(&NSString::from_str(label)), *style, Some(&handler), mtm));
++    }
++    show(&controller, mtm);
++}
++
++/// A sender that several closures hold and the first one uses.
++fn once<T>(sender: Sender<T>) -> Rc<Cell<Option<Sender<T>>>> {
++    Rc::new(Cell::new(Some(sender)))
++}
++
++pub fn message(title: &str, text: &str, labels: Vec<String>) -> Answer<Option<usize>> {
++    let (sender, receiver) = channel();
++    if let Some(mtm) = MainThreadMarker::new() {
++        let buttons: Vec<_> = labels.iter().map(|label| (label.as_str(), UIAlertActionStyle::Default)).collect();
++        let sender = once(sender);
++        alert(mtm, title, text, &buttons, None, move |i, _| {
++            if let Some(sender) = sender.take() {
++                sender.send(i);
++            }
++        });
++    }
++    Box::pin(receiver)
++}
++
++/// Asks for a name and answers the path in FilmCraft's folder, after a warning when that is taken.
++pub fn save(dialog: AsyncFileDialog) -> Answer<Option<PathBuf>> {
++    let (sender, receiver) = channel();
++    if let (Some(mtm), Some(folder)) = (MainThreadMarker::new(), documents()) {
++        let name = dialog.file_name.unwrap_or_else(|| "Unbenannt".into());
++        let extension = Path::new(&name).extension().map(|e| e.to_string_lossy().into_owned()).or_else(|| dialog.extensions.into_iter().next());
++        let title = dialog.title.unwrap_or_else(|| "Sichern".into());
++        let sender = once(sender);
++        let buttons = [("Sichern", UIAlertActionStyle::Default), ("Abbrechen", UIAlertActionStyle::Cancel)];
++        let text = "Gesichert wird in der App „Dateien“ unter „Auf meinem iPad“ > FilmCraft.";
++        alert(mtm, &title, text, &buttons, Some(&name), move |button, typed| {
++            let Some(sender) = sender.take() else { return };
++            // No folders and no hidden files.
++            let typed = typed.trim().trim_start_matches('.').replace(['/', ':'], "-");
++            if button != 0 || typed.is_empty() {
++                return;
++            }
++            let mut path = folder.join(&typed);
++            if let Some(extension) = &extension
++                && !path.extension().is_some_and(|e| e.eq_ignore_ascii_case(extension.as_str()))
++            {
++                path = folder.join(format!("{typed}.{extension}"));
++            }
++            if !path.exists() {
++                return sender.send(path);
++            }
++            let sender = once(sender);
++            let taken = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
++            let buttons = [("Ersetzen", UIAlertActionStyle::Destructive), ("Abbrechen", UIAlertActionStyle::Cancel)];
++            alert(mtm, &format!("„{taken}“ ersetzen?"), "Eine Datei mit diesem Namen gibt es schon.", &buttons, None, move |button, _| {
++                if let Some(sender) = sender.take().filter(|_| button == 0) {
++                    sender.send(path.clone());
++                }
++            });
++        });
++    }
++    Box::pin(receiver)
++}
++
++/// Picks files: clips and pictures from Photos or Files, anything else from Files.
++pub fn open(dialog: AsyncFileDialog, multiple: bool) -> Answer<Vec<PathBuf>> {
++    let (sender, receiver): (Sender<Vec<PathBuf>>, Receiver<Vec<PathBuf>>) = channel();
++    if let Some(mtm) = MainThreadMarker::new() {
++        let media = dialog.extensions.iter().any(|e| matches!(e.as_str(), "mov" | "mp4" | "jpg" | "jpeg" | "png" | "heic"));
++        if media {
++            let sender = once(sender);
++            let buttons = [("Fotos", UIAlertActionStyle::Default), ("Dateien", UIAlertActionStyle::Default), ("Abbrechen", UIAlertActionStyle::Cancel)];
++            alert(mtm, "Importieren", "Woher kommen die Clips?", &buttons, None, move |button, _| {
++                let Some(sender) = sender.take() else { return };
++                match button {
++                    0 => pick_photos(mtm, multiple, sender),
++                    1 => pick_files(mtm, multiple, sender),
++                    _ => {}
++                }
++            });
++        } else {
++            pick_files(mtm, multiple, sender);
++        }
++    }
++    Box::pin(async move { receiver.await.unwrap_or_default() })
++}
++
++/// The files brought in so far, in the order they were picked; the last one answers.
++struct Import {
++    files: Vec<Option<PathBuf>>,
++    left: usize,
++    failed: usize,
++    sender: Option<Sender<Vec<PathBuf>>>,
++}
++
++type Importing = Arc<Mutex<Import>>;
++
++fn importing(count: usize, sender: Sender<Vec<PathBuf>>) -> Importing {
++    Arc::new(Mutex::new(Import { files: vec![None; count], left: count, failed: 0, sender: Some(sender) }))
++}
++
++fn imported(import: &Importing, index: usize, file: std::io::Result<PathBuf>) {
++    let mut import = import.lock().unwrap_or_else(PoisonError::into_inner);
++    match file {
++        Ok(path) => import.files[index] = Some(path),
++        Err(e) => {
++            eprintln!("import: {e}");
++            import.failed += 1;
++        }
++    }
++    import.left -= 1;
++    if import.left == 0 {
++        let failed = import.failed;
++        let files = std::mem::take(&mut import.files).into_iter().flatten().collect();
++        if let Some(sender) = import.sender.take() {
++            sender.send(files);
++        }
++        DispatchQueue::main().exec_async(move || {
++            let Some(mtm) = MainThreadMarker::new() else { return };
++            KEPT.with(|kept| kept.borrow_mut().clear());
++            if failed > 0 {
++                let text = format!("{failed} Datei(en) konnten nicht übernommen werden. Ist genug Speicher frei?");
++                alert(mtm, "Import unvollständig", &text, &[("OK", UIAlertActionStyle::Default)], None, |_, _| {});
++            }
++        });
++    }
++}
++
++thread_local! {
++    /// The pickers' delegates, which UIKit itself does not keep alive.
++    static KEPT: RefCell<Vec<Retained<PickerDelegate>>> = const { RefCell::new(Vec::new()) };
++}
++
++/// A value for another thread.
++struct Carry<T>(T);
++// SAFETY: only used for `NSURL`s, which are immutable and may be used from any thread.
++unsafe impl Send for Carry<Vec<Retained<NSURL>>> {}
++
++impl<T> Carry<T> {
++    fn get(self) -> T {
++        self.0
++    }
++}
++
++define_class!(
++    // SAFETY: NSObject has no subclassing requirements, and there is no `Drop`.
++    #[unsafe(super(NSObject))]
++    #[thread_kind = MainThreadOnly]
++    #[name = "FilmCraftPickerDelegate"]
++    #[ivars = Cell<Option<Sender<Vec<PathBuf>>>>]
++    struct PickerDelegate;
++
++    // SAFETY: no safety requirements.
++    unsafe impl NSObjectProtocol for PickerDelegate {}
++
++    // SAFETY: the signatures are the protocol's.
++    unsafe impl UIDocumentPickerDelegate for PickerDelegate {
++        #[unsafe(method(documentPicker:didPickDocumentsAtURLs:))]
++        fn files_picked(&self, _: &UIDocumentPickerViewController, urls: &NSArray<NSURL>) {
++            let Some(sender) = self.ivars().take() else { return };
++            let urls = Carry(urls.to_vec());
++            std::thread::spawn(move || {
++                let urls = urls.get();
++                let import = importing(urls.len(), sender);
++                for (i, url) in urls.iter().enumerate() {
++                    imported(&import, i, read_file(url));
++                }
++            });
++        }
++
++        #[unsafe(method(documentPickerWasCancelled:))]
++        fn files_cancelled(&self, _: &UIDocumentPickerViewController) {
++            drop(self.ivars().take());
++        }
++    }
++
++    impl PickerDelegate {
++        // PHPickerViewControllerDelegate
++        #[unsafe(method(picker:didFinishPicking:))]
++        fn photos_picked(&self, picker: &UIViewController, results: &NSArray<AnyObject>) {
++            picker.dismissViewControllerAnimated_completion(true, None);
++            let Some(sender) = self.ivars().take() else { return };
++            if results.is_empty() {
++                return;
++            }
++            let import = importing(results.count(), sender);
++            for (i, result) in results.iter().enumerate() {
++                // SAFETY: a `PHPickerResult` has an `itemProvider`, never nil.
++                let provider: Retained<NSItemProvider> = unsafe { msg_send![&*result, itemProvider] };
++                read_photo(&provider, i, &import);
++            }
++        }
++    }
++);
++
++impl PickerDelegate {
++    fn new(mtm: MainThreadMarker, sender: Sender<Vec<PathBuf>>) -> Retained<Self> {
++        let this = Self::alloc(mtm).set_ivars(Cell::new(Some(sender)));
++        // SAFETY: `NSObject`'s `init`.
++        let this: Retained<Self> = unsafe { msg_send![super(this), init] };
++        KEPT.with(|kept| {
++            let mut kept = kept.borrow_mut();
++            // One picker at a time: those that were cancelled are of no more use.
++            kept.clear();
++            kept.push(this.clone());
++        });
++        this
++    }
++}
++
++/// Copies the file at `url`, which iPadOS downloads first when it is only in iCloud.
++fn read_file(url: &NSURL) -> std::io::Result<PathBuf> {
++    // SAFETY: balanced below.
++    let access = unsafe { url.startAccessingSecurityScopedResource() };
++    let kept = RefCell::new(Err(std::io::ErrorKind::NotFound.into()));
++    let read = RcBlock::new(|url: NonNull<NSURL>| {
++        // SAFETY: valid while the block runs.
++        if let Some(path) = unsafe { url.as_ref() }.path() {
++            *kept.borrow_mut() = keep(Path::new(&path.to_string()));
++        }
++    });
++    let mut error = None;
++    NSFileCoordinator::new().coordinateReadingItemAtURL_options_error_byAccessor(url, NSFileCoordinatorReadingOptions::empty(), Some(&mut error), &read);
++    if access {
++        // SAFETY: as above.
++        unsafe { url.stopAccessingSecurityScopedResource() };
++    }
++    drop(read);
++    match error {
++        Some(error) => Err(std::io::Error::other(error.localizedDescription().to_string())),
++        None => kept.into_inner(),
++    }
++}
++
++/// Copies the original of a photo or clip as soon as Photos has it ready.
++fn read_photo(provider: &NSItemProvider, index: usize, import: &Importing) {
++    let kinds = ["public.movie", "public.image"].map(NSString::from_str);
++    let Some(kind) = kinds.iter().find(|kind| provider.hasItemConformingToTypeIdentifier(kind)) else {
++        return imported(import, index, Err(std::io::ErrorKind::Unsupported.into()));
++    };
++    let import = import.clone();
++    let done = RcBlock::new(move |url: *mut NSURL, error: *mut NSError| {
++        // SAFETY: nil or valid while the block runs; Photos deletes the file afterwards.
++        let path = unsafe { url.as_ref() }.and_then(|url| url.path());
++        let file = match path {
++            Some(path) => keep(Path::new(&path.to_string())),
++            // SAFETY: as above.
++            None => Err(std::io::Error::other(unsafe { error.as_ref() }.map_or_else(String::new, |e| e.localizedDescription().to_string()))),
++        };
++        imported(&import, index, file);
++    });
++    // SAFETY: the block may run on any thread: it holds an `Arc<Mutex<_>>` and a number.
++    let _progress = unsafe { provider.loadFileRepresentationForTypeIdentifier_completionHandler(kind, &done) };
++}
++
++fn pick_files(mtm: MainThreadMarker, multiple: bool, sender: Sender<Vec<PathBuf>>) {
++    // Everything: iPadOS does not know many of the formats FilmCraft reads, `.fcproj` among them.
++    let Some(any) = UTType::typeWithIdentifier(&NSString::from_str("public.item")) else { return };
++    let picker = UIDocumentPickerViewController::initForOpeningContentTypes(UIDocumentPickerViewController::alloc(mtm), &NSArray::from_retained_slice(&[any]));
++    picker.setAllowsMultipleSelection(multiple);
++    picker.setShouldShowFileExtensions(true);
++    let delegate = PickerDelegate::new(mtm, sender);
++    picker.setDelegate(Some(ProtocolObject::from_ref(&*delegate)));
++    show(&picker, mtm);
++}
++
++/// The system's photo picker. It runs outside the app, so FilmCraft needs no access to the library.
++fn pick_photos(mtm: MainThreadMarker, multiple: bool, sender: Sender<Vec<PathBuf>>) {
++    let (Some(configuration), Some(controller)) = (AnyClass::get(c"PHPickerConfiguration"), AnyClass::get(c"PHPickerViewController")) else { return };
++    let delegate = PickerDelegate::new(mtm, sender);
++    // SAFETY: the documented initialisers and properties of iPadOS 14's picker with their types; the
++    // controller is a `UIViewController`. The bindings only cover the picker of macOS.
++    let picker: Retained<UIViewController> = unsafe {
++        let configuration: Retained<NSObject> = msg_send![configuration, new];
++        let limit: isize = if multiple { 0 } else { 1 };
++        let _: () = msg_send![&configuration, setSelectionLimit: limit];
++        // PHPickerConfigurationAssetRepresentationModeCurrent: the original, not converted.
++        let _: () = msg_send![&configuration, setPreferredAssetRepresentationMode: 1isize];
++        let picker: objc2::rc::Allocated<UIViewController> = msg_send![controller, alloc];
++        msg_send![picker, initWithConfiguration: &*configuration]
++    };
++    // SAFETY: a weak property of an object; `KEPT` holds the delegate.
++    let _: () = unsafe { msg_send![&picker, setDelegate: &*delegate] };
++    show(&picker, mtm);
++}
+diff --git a/ipad/native/rfd/src/lib.rs b/ipad/native/rfd/src/lib.rs
+new file mode 100644
+index 0000000..7d52879
+--- /dev/null
++++ b/ipad/native/rfd/src/lib.rs
+@@ -0,0 +1,187 @@
++//! The part of `rfd`'s API that FilmCraft uses, over iPadOS's own pickers.
++//!
++//! Picked clips are copied into FilmCraft's folder ("Auf meinem iPad" > FilmCraft > Medien in the
++//! Files app), where projects find them again; saved files go into the FilmCraft folder itself.
++use std::future::{Future, ready};
++use std::path::{Path, PathBuf};
++use std::pin::Pin;
++
++use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
++
++#[cfg(target_os = "ios")]
++mod answer;
++#[cfg(target_os = "ios")]
++#[path = "ios.rs"]
++mod backend;
++#[cfg(not(target_os = "ios"))]
++#[path = "none.rs"]
++mod backend;
++
++type Answer<T> = Pin<Box<dyn Future<Output = T> + Send>>;
++
++#[derive(Clone, Debug)]
++pub struct FileHandle(PathBuf);
++
++impl FileHandle {
++    pub fn path(&self) -> &Path {
++        &self.0
++    }
++    pub fn file_name(&self) -> String {
++        self.0.file_name().unwrap_or_default().to_string_lossy().into_owned()
++    }
++    pub async fn read(&self) -> Vec<u8> {
++        std::fs::read(&self.0).unwrap_or_default()
++    }
++}
++
++/// What a file dialog was asked for.
++#[derive(Clone, Debug, Default)]
++pub struct AsyncFileDialog {
++    title: Option<String>,
++    extensions: Vec<String>,
++    file_name: Option<String>,
++}
++
++impl AsyncFileDialog {
++    pub fn new() -> Self {
++        Self::default()
++    }
++    pub fn set_title(mut self, title: impl Into<String>) -> Self {
++        self.title = Some(title.into());
++        self
++    }
++    pub fn add_filter(mut self, _: impl Into<String>, extensions: &[impl ToString]) -> Self {
++        self.extensions.extend(extensions.iter().map(|e| e.to_string().to_ascii_lowercase()));
++        self
++    }
++    /// Not used: files are always kept in FilmCraft's own folder.
++    pub fn set_directory(self, _: impl AsRef<Path>) -> Self {
++        self
++    }
++    pub fn set_file_name(mut self, name: impl Into<String>) -> Self {
++        self.file_name = Some(name.into());
++        self
++    }
++    pub fn set_parent<W: HasWindowHandle + HasDisplayHandle>(self, _: &W) -> Self {
++        self
++    }
++    pub fn pick_file(self) -> Answer<Option<FileHandle>> {
++        let picked = backend::open(self, false);
++        Box::pin(async move { picked.await.into_iter().next().map(FileHandle) })
++    }
++    pub fn pick_files(self) -> Answer<Option<Vec<FileHandle>>> {
++        let picked = backend::open(self, true);
++        Box::pin(async move { Some(picked.await.into_iter().map(FileHandle).collect::<Vec<_>>()).filter(|f| !f.is_empty()) })
++    }
++    pub fn pick_folder(self) -> Answer<Option<FileHandle>> {
++        Box::pin(ready(backend::folder().map(FileHandle)))
++    }
++    pub fn save_file(self) -> Answer<Option<FileHandle>> {
++        let picked = backend::save(self);
++        Box::pin(async move { picked.await.map(FileHandle) })
++    }
++}
++
++#[derive(Clone, Copy, Debug, Default)]
++pub enum MessageLevel {
++    #[default]
++    Info,
++    Warning,
++    Error,
++}
++
++#[derive(Clone, Debug, Default)]
++pub enum MessageButtons {
++    #[default]
++    Ok,
++    OkCancel,
++    YesNo,
++    YesNoCancel,
++    OkCustom(String),
++    OkCancelCustom(String, String),
++    YesNoCancelCustom(String, String, String),
++}
++
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub enum MessageDialogResult {
++    Yes,
++    No,
++    Ok,
++    #[default]
++    Cancel,
++    Custom(String),
++}
++
++#[derive(Clone, Debug, Default)]
++pub struct AsyncMessageDialog {
++    title: String,
++    description: String,
++    buttons: MessageButtons,
++}
++
++impl AsyncMessageDialog {
++    pub fn new() -> Self {
++        Self::default()
++    }
++    pub fn set_level(self, _: MessageLevel) -> Self {
++        self
++    }
++    pub fn set_title(mut self, title: impl Into<String>) -> Self {
++        self.title = title.into();
++        self
++    }
++    pub fn set_description(mut self, text: impl Into<String>) -> Self {
++        self.description = text.into();
++        self
++    }
++    pub fn set_buttons(mut self, buttons: MessageButtons) -> Self {
++        self.buttons = buttons;
++        self
++    }
++    pub fn set_parent<W: HasWindowHandle + HasDisplayHandle>(self, _: &W) -> Self {
++        self
++    }
++    pub fn show(self) -> Answer<MessageDialogResult> {
++        use MessageDialogResult::{Cancel, Custom, No, Ok, Yes};
++        let custom = |s: String| (s.clone(), Custom(s));
++        let (ja, nein, abbrechen) = (("Ja".to_owned(), Yes), ("Nein".to_owned(), No), ("Abbrechen".to_owned(), Cancel));
++        let buttons = match self.buttons {
++            MessageButtons::Ok => vec![("OK".to_owned(), Ok)],
++            MessageButtons::OkCancel => vec![("OK".to_owned(), Ok), abbrechen],
++            MessageButtons::YesNo => vec![ja, nein],
++            MessageButtons::YesNoCancel => vec![ja, nein, abbrechen],
++            MessageButtons::OkCustom(a) => vec![custom(a)],
++            MessageButtons::OkCancelCustom(a, b) => vec![custom(a), custom(b)],
++            MessageButtons::YesNoCancelCustom(a, b, c) => vec![custom(a), custom(b), custom(c)],
++        };
++        let labels = buttons.iter().map(|(label, _)| label.clone()).collect();
++        let pressed = backend::message(&self.title, &self.description, labels);
++        Box::pin(async move { pressed.await.and_then(|i| buttons.into_iter().nth(i)).map_or(Cancel, |(_, result)| result) })
++    }
++}
++
++/// The blocking message box, which iPadOS has none of: the text goes to the log.
++#[derive(Clone, Debug, Default)]
++pub struct MessageDialog(String);
++
++impl MessageDialog {
++    pub fn new() -> Self {
++        Self::default()
++    }
++    pub fn set_level(self, _: MessageLevel) -> Self {
++        self
++    }
++    pub fn set_title(self, _: impl Into<String>) -> Self {
++        self
++    }
++    pub fn set_description(self, text: impl Into<String>) -> Self {
++        Self(text.into())
++    }
++    pub fn set_buttons(self, _: MessageButtons) -> Self {
++        self
++    }
++    pub fn show(self) -> MessageDialogResult {
++        eprintln!("{}", self.0);
++        MessageDialogResult::Ok
++    }
++}
+diff --git a/ipad/native/rfd/src/none.rs b/ipad/native/rfd/src/none.rs
+new file mode 100644
+index 0000000..f5eb542
+--- /dev/null
++++ b/ipad/native/rfd/src/none.rs
+@@ -0,0 +1,18 @@
++//! Every other system: nothing is picked.
++use std::future::ready;
++use std::path::PathBuf;
++
++use crate::{Answer, AsyncFileDialog};
++
++pub fn open(_: AsyncFileDialog, _: bool) -> Answer<Vec<PathBuf>> {
++    Box::pin(ready(Vec::new()))
++}
++pub fn folder() -> Option<PathBuf> {
++    None
++}
++pub fn save(_: AsyncFileDialog) -> Answer<Option<PathBuf>> {
++    Box::pin(ready(None))
++}
++pub fn message(_: &str, _: &str, _: Vec<String>) -> Answer<Option<usize>> {
++    Box::pin(ready(None))
++}
