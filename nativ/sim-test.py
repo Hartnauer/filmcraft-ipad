@@ -4,7 +4,7 @@
 Aufruf auf einem Mac: python3 nativ/sim-test.py ausgabe/iPhoneSimulator/FilmCraft.app clip1.mov clip2.mov
 Bildschirmfotos stehen klein und als base64 im Protokoll, damit man sie ohne Download ansehen kann.
 """
-import base64, glob, json, os, re, secrets, shutil, socket, subprocess, sys, time
+import base64, glob, json, os, plistlib, re, secrets, shutil, socket, subprocess, sys, time
 
 APP, CLIPS = sys.argv[1], sys.argv[2:]
 BUNDLE, PORT = "local.filmcraft.ipad", 9886
@@ -22,14 +22,24 @@ def shot(name):
     run("xcrun", "simctl", "io", DEVICE, "screenshot", png)
     if not os.path.exists(png):
         return
-    # Der Simulator liefert das Bild immer im Hochformat.
-    run("sips", "-Z", "1100", "-s", "format", "jpeg", "-s", "formatOptions", "45", png, "--out", jpg)
+    # Der Simulator liefert das Bild immer im Hochformat, die App läuft hier quer.
+    run("sips", "-r", "270", "-Z", "1300", "-s", "format", "jpeg", "-s", "formatOptions", "50", png, "--out", jpg)
     print(f"##BILD {name}")
     data = base64.b64encode(open(jpg, "rb").read()).decode()
     for i in range(0, len(data), 4000):
         print("##B64", data[i : i + 4000])
     print("##ENDE", flush=True)
 
+
+# So wie das iPad beim Schneiden gehalten wird: quer. Drehen lässt sich der Simulator nicht von hier.
+shutil.copytree(APP, "Quer.app", dirs_exist_ok=True)
+APP = "Quer.app"
+with open(f"{APP}/Info.plist", "rb") as f:
+    info = plistlib.load(f)
+info["UISupportedInterfaceOrientations~ipad"] = ["UIInterfaceOrientationLandscapeRight"]
+with open(f"{APP}/Info.plist", "wb") as f:
+    plistlib.dump(info, f)
+run("codesign", "--force", "--sign", "-", APP)
 
 listing = run("xcrun", "simctl", "list", "devices", "available")
 pads = re.findall(r"^\s+(iPad Pro[^\n]*?) \(([0-9A-F-]{36})\)", listing, re.M)
@@ -49,36 +59,50 @@ log = open("app.log", "w")
 app = subprocess.Popen(["xcrun", "simctl", "launch", "--console-pty", DEVICE, BUNDLE, "--empty", "--control", str(PORT)], stdout=log, stderr=log, env=env)
 
 
-def pid():
-    m = re.search(rf"^(\d+)\s+\S+\s+UIKitApplication:{re.escape(BUNDLE)}", run("xcrun", "simctl", "spawn", DEVICE, "launchctl", "list"), re.M)
-    return m and int(m[1])
+def process():
+    """Prozessnummer und Speicher in MB. Apps im Simulator sind Prozesse des Macs."""
+    for line in run("ps", "-axo", "pid=,rss=,command=").splitlines():
+        number, rss, command = line.split(None, 2)
+        if command.split(" --")[0].endswith("Quer.app/filmcraft") and "simctl" not in command:
+            return int(number), int(rss) // 1024
+    return None, 0
 
 
-class Control:
-    def __init__(self):
-        self.s = socket.create_connection(("127.0.0.1", PORT), timeout=60)
-        self.f, self.n = self.s.makefile("rw"), 0
-        self.ask("auth", token=token)
+def ask(method, quiet=False, wait=90, **params):
+    """Eine Verbindung je Frage: FilmCraft trennt nach 30 Sekunden Stille."""
+    with socket.create_connection(("127.0.0.1", PORT), timeout=wait) as s:
+        f = s.makefile("rw")
 
-    def ask(self, method, **params):
-        self.n += 1
-        self.f.write(json.dumps({"id": self.n, "method": method, "params": params}) + "\n")
-        self.f.flush()
-        answer = json.loads(self.f.readline() or '{"ok": false, "error": "Verbindung zu"}')
-        shown = "" if method == "auth" else json.dumps(answer.get("result", answer.get("error")))[:700]
-        print("OK " if answer.get("ok") else "NEIN", method, json.dumps(params)[:160] if method != "auth" else "", shown, flush=True)
-        return answer.get("result")
+        def one(number, name, args):
+            f.write(json.dumps({"id": number, "method": name, "params": args}) + "\n")
+            f.flush()
+            return json.loads(f.readline() or '{"ok": false, "error": "Verbindung zu"}')
 
-    def do(self, command, **params):
-        return self.ask("engine.execute", command=command, params=params)
+        one(1, "auth", {"token": token})
+        answer = one(2, method, params)
+    if not quiet or not answer.get("ok"):
+        shown = json.dumps(answer.get("result", answer.get("error")))[:900]
+        print("OK " if answer.get("ok") else "NEIN", method, json.dumps(params)[-200:], shown, flush=True)
+    return answer.get("result")
+
+
+def do(command, **params):
+    return ask("engine.execute", command=command, params=params)
+
+
+def playing():
+    seen = ask("ui.inspect", quiet=True) or {}
+    p, now = seen.get("playback", {}), process()
+    print("läuft:", now[0], "Speicher MB:", now[1], "Abspielkopf:", seen.get("playhead"), "gezeigt:", p.get("shown"), "ausgelassen:", p.get("dropped"), "Ton:", p.get("audioClock"), "Bilder/s Oberfläche:", round(seen.get("fps") or 0), flush=True)
 
 
 failed = False
+project = os.path.join(data, "Documents", "Test.fcproj")
 try:
     for _ in range(60):
         time.sleep(1)
         try:
-            control = Control()
+            ask("ui.inspect", quiet=True)
             break
         except OSError:
             continue
@@ -86,37 +110,50 @@ try:
         raise RuntimeError("FilmCraft antwortet nicht")
     time.sleep(3)
     shot("1-start")
-    control.ask("ui.inspect")
-    imported = control.do("file.import", paths=clips) or {}
-    items = imported.get("items") or imported.get("imported") or []
-    items = [i["id"] if isinstance(i, dict) else i for i in items]
-    control.do("file.newSequence", fromItems=items)
+    items = (do("file.import", paths=clips) or {}).get("items") or []
+    do("file.newSequence", fromItems=[i["id"] if isinstance(i, dict) else i for i in items])
     time.sleep(4)
     shot("2-importiert")
-    control.ask("ui.playback", action="play")
-    for i in range(4):
-        time.sleep(5)
-        p = pid()
-        print("läuft:", p, "Speicher MB:", int(run("ps", "-o", "rss=", "-p", str(p)) or 0) // 1024 if p else "-", flush=True)
+    ask("ui.playback", action="play")
+    for i in range(5):
+        time.sleep(3)
+        playing()
     shot("3-wiedergabe")
-    control.ask("perf.stats")
-    control.ask("ui.playback", action="stop")
-    before = pid()
+    ask("ui.playback", action="stop")
+    do("file.saveAs", path=project)
+    print("Projekt MB:", os.path.getsize(project) / 1e6, flush=True)
+    export = os.path.join(data, "Documents", "Test.mp4")
+    job = do("file.exportMedia", path=export, format="h264", range="custom", startSeconds=0, endSeconds=1)
+    for _ in range(40):
+        time.sleep(2)
+        jobs = [j for j in ask("engine.execute", quiet=True, command="jobs.list", params={}) or [] if j["id"] == (job or {}).get("job")]
+        if not jobs or jobs[0]["finished"]:
+            break
+    print("Export:", json.dumps(jobs)[:600], os.path.exists(export) and os.path.getsize(export), flush=True)
+    before = process()
     run("xcrun", "simctl", "launch", DEVICE, "com.apple.Preferences")
     time.sleep(10)
     run("xcrun", "simctl", "launch", DEVICE, BUNDLE)
-    time.sleep(5)
-    print("Hintergrund und zurück: vorher", before, "nachher", pid(), flush=True)
-    shot("4-zurueck")
-    control.ask("ui.menu.invoke", command="file.import", params={})
+    time.sleep(4)
+    print("Hintergrund und zurück: vorher", before, "nachher", process(), flush=True)
+    do("file.open", path=project)
+    time.sleep(3)
+    shot("4-projekt-wieder-offen")
+    playing()
+    ask("ui.menu.invoke", command="file.import", params={})
     time.sleep(3)
     shot("5-import-dialog")
+    # Wie auf dem iPad: ohne alles starten.
+    run("xcrun", "simctl", "terminate", DEVICE, BUNDLE)
+    run("xcrun", "simctl", "launch", DEVICE, BUNDLE)
+    time.sleep(12)
+    shot("6-normaler-start")
 except Exception as e:  # der Bericht unten hilft weiter
     print("ABBRUCH", repr(e))
     failed = True
     shot("abbruch")
-print("Prozess am Ende:", pid())
-failed = failed or not pid()
+print("Prozess am Ende:", process())
+failed = failed or not process()[0]
 log.flush()
 print("---- app.log")
 print(open("app.log", errors="replace").read()[-9000:].replace(token, "***"))
