@@ -1398,7 +1398,7 @@ index c12946f..14402d0 100644
  # Files opened from Finder, and the Dock's Quit, arrive as Apple events.
  craft = { workspace = true, features = ["platform-apple-events"] }
 diff --git a/apps/filmcraft/src/main.rs b/apps/filmcraft/src/main.rs
-index 119be51..a907e78 100644
+index 119be51..606678c 100644
 --- a/apps/filmcraft/src/main.rs
 +++ b/apps/filmcraft/src/main.rs
 @@ -218,6 +218,8 @@ fn reject_nightly_cli_overrides(nightly: bool, launch: &Launch) {
@@ -1410,7 +1410,20 @@ index 119be51..a907e78 100644
      let Some(arguments) = prepare_launch() else { return Ok(()) };
      let nightly = launch_profile::current().is_nightly();
      // Windows: the update helper is a copy of this program started with `--finish-update`. A
-@@ -576,7 +578,11 @@ fn app_creator(
+@@ -472,6 +474,12 @@ fn apply_graphics(setup: &mut eframe::egui_wgpu::WgpuSetupCreateNew, mode: Mode)
+     setup.device_descriptor = Arc::new(move |adapter| {
+         let mut descriptor = device_descriptor(adapter);
+         descriptor.required_features |= filmcraft_gpu::optional_features(adapter);
++        // Desktop limits are more than some Apple GPUs have (15 values between shader stages instead
++        // of 16), and asking for more than there is ends the start.
++        #[cfg(target_os = "ios")]
++        {
++            descriptor.required_limits = descriptor.required_limits.or_worse_values_from(&adapter.limits());
++        }
+         descriptor
+     });
+ }
+@@ -576,7 +584,11 @@ fn app_creator(
              craft::dialogs::service::FileService::new(craft::host::Wake::new(move || wake.request_repaint()));
          let services = filmcraft_ui_egui::framework::HostServices {
              files: Arc::new(files_service),
@@ -1422,7 +1435,7 @@ index 119be51..a907e78 100644
          };
          filmcraft_ui_egui::framework::install(&cc.egui_ctx, filmcraft_ui_egui::os_window::app_id(), services, frame_decision())
              .map_err(|error| format!("the UI runtime could not be installed: {error}"))?;
-@@ -851,9 +857,21 @@ fn register_gpu_frame_renderer() {
+@@ -851,9 +863,21 @@ fn register_gpu_frame_renderer() {
  fn register_hardware_decoders() -> filmcraft_platform::Availability {
      let hardware = filmcraft_platform::register();
      log::info!("hardware decoding: {hardware:?}");

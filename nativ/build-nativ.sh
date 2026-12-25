@@ -14,13 +14,16 @@ export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
 # Der Simulator dient nur zum Testen: schneller übersetzen statt schneller laufen
 if [ "${1:-}" = "--sim" ]; then export CARGO_PROFILE_RELEASE_LTO=off; fi
 
-# 1. FilmCraft in genau der Fassung holen, zu der der Patch passt
-if [ ! -d "$SRC/.git" ]; then
-  git init -q "$SRC"
-  git -C "$SRC" fetch -q --depth 1 https://github.com/storytold/filmcraft.git "$BASE"
-  git -C "$SRC" checkout -q FETCH_HEAD
-  git -C "$SRC" apply "$HERE/filmcraft-nativ.patch"
-fi
+# 1. FilmCraft in genau der Fassung holen, zu der der Patch passt. Nur Dateien mit anderem Inhalt
+#    kommen in den Bauordner: so übersetzt cargo beim nächsten Mal nur, was sich geändert hat.
+NEU=$(mktemp -d)
+git init -q "$NEU"
+git -C "$NEU" fetch -q --depth 1 https://github.com/storytold/filmcraft.git "$BASE"
+git -C "$NEU" checkout -q FETCH_HEAD
+git -C "$NEU" apply "$HERE/filmcraft-nativ.patch"
+mkdir -p "$SRC"
+rsync -rc --links --perms --delete --exclude=/target --exclude=/.git "$NEU/" "$SRC/"
+rm -rf "$NEU"
 
 # 2. Übersetzen
 rustup target add "$TARGET"
