@@ -36,7 +36,8 @@ jobs:
         timeout-minutes: 15
         run: python3 -u nativ/sim-test.py ausgabe/iPhoneSimulator/FilmCraft.app H264_4K.mov HEVC_HDR.mov
   ipad:
-    runs-on: macos-15
+    # Intel: übersetzt genauso für das iPad und hat eine eigene Warteschlange.
+    runs-on: macos-15-intel
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4

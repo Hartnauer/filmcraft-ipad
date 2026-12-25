@@ -101,9 +101,16 @@ try:
     shot("3-wiedergabe")
     control.ask("perf.stats")
     control.ask("ui.playback", action="stop")
+    before = pid()
+    run("xcrun", "simctl", "launch", DEVICE, "com.apple.Preferences")
+    time.sleep(10)
+    run("xcrun", "simctl", "launch", DEVICE, BUNDLE)
+    time.sleep(5)
+    print("Hintergrund und zurück: vorher", before, "nachher", pid(), flush=True)
+    shot("4-zurueck")
     control.ask("ui.menu.invoke", command="file.import", params={})
     time.sleep(3)
-    shot("4-import-dialog")
+    shot("5-import-dialog")
 except Exception as e:  # der Bericht unten hilft weiter
     print("ABBRUCH", repr(e))
     failed = True
